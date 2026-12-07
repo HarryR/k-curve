@@ -25,13 +25,14 @@ from .curve import Curve, Twist, j0_order, eisenstein_prime
 from .coordinate import Coordinate
 from .net import Net
 from .topograph import AffineTopograph, Topograph2D
+from .frame import Frame
 from .base import Element
 from .family import Family, BN254, BLS12_381
 from .torus import Z12, Torus
 from .extension import Fq, ExtensionCurve, division_polynomial
 
 __all__ = ["Eis", "W", "eis_gcd", "Curve", "Twist", "Coordinate", "Net",
-           "AffineTopograph", "Topograph2D", "Element",
+           "AffineTopograph", "Topograph2D", "Frame", "Element",
            "Family", "BN254", "BLS12_381", "Z12", "Torus",
            "Fq", "ExtensionCurve", "division_polynomial",
            "j0_order", "eisenstein_prime"]

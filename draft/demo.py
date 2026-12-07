@@ -7,8 +7,8 @@ import math
 import random
 from math import isqrt
 
-from draft import (Curve, Coordinate, Net, AffineTopograph, Topograph2D, Torus,
-                   Eis, W, j0_order)
+from draft import (Curve, Coordinate, Net, AffineTopograph, Topograph2D,
+                   Torus, Eis, W, j0_order)
 from draft import topograph as _topo
 from draft.topograph import is_admissible_digit, descent_walk
 from draft.eisenstein import UNITS
@@ -100,8 +100,90 @@ def exercise(E, pts, name):
     # (8) frame / relative: the GL_2(Z[omega]) Bianchi structure on slopes
     a4, b4 = AffineTopograph.from_xy(E, pts[0]), AffineTopograph.from_xy(E, pts[1])
     T = a4.relative_to(b4)
-    check("frame(u) . relative(u,v) == frame(v)",
-          _topo._matmul(a4.frame(), T) == b4.frame())
+    check("fold_matrix(u) . relative(u,v) == fold_matrix(v)",
+          _topo._matmul(a4.fold_matrix(), T) == b4.fold_matrix())
+
+
+def exercise_frame(E, pts, name):
+    """The faithful frame one step up: canonical direction word + exact scalar s,
+    v = s*p. Faithful (recovers the point), with the D_6 star and prefix tree."""
+    print(f"=== {name}: faithful frame (direction word + scalar) ===")
+
+    # (1) faithful: the exact vector and the point are recovered (nothing forgotten)
+    ok = True
+    for P in pts:
+        fr = AffineTopograph.from_xy(E, P).frame()
+        if fr.vector != AffineTopograph.from_xy(E, P).slope or fr.xy() != P:
+            ok = False
+    check("frame is faithful: .vector and .xy() recover the point", ok)
+
+    # (2) the 8-integer determinant-s frame: first column v, det = s (content)
+    ok = True
+    for P in pts:
+        fr = AffineTopograph.from_xy(E, P).frame()
+        A, Bc, C, D = fr.matrix()
+        if (A, C) != fr.vector or A * D - Bc * C != fr.s or len(fr.coeffs) != 8:
+            ok = False
+    check("8-coeff det-s frame: col0 = v, det = s", ok)
+
+    # (3) D_6 star laws: tau^6 = id, tau^3 = neg (s -> -s), sigma relations
+    ok = True
+    for P in pts[:8]:
+        fr = AffineTopograph.from_xy(E, P).frame()
+        if fr.tau().tau().tau().tau().tau().tau() != fr: ok = False
+        if fr.tau().tau().tau() != fr.neg(): ok = False
+        if fr.sigma1().sigma1() != fr: ok = False
+        if fr.tau().sigma1() != fr.sigma2(): ok = False
+        if fr.sigma1().tau() != fr.sigma3(): ok = False
+    check("D_6 star: tau^6=id, tau^3=neg, sigma2=sigma1.tau, sigma3=tau.sigma1", ok)
+
+    # (4) prefix navigation keeps the scalar fixed; parent/child round-trip
+    ok = True
+    for P in pts:
+        fr = AffineTopograph.from_xy(E, P).frame()
+        if fr.word:
+            par = fr.parent()
+            if par.s != fr.s or par.child(fr.word[-1]) != fr: ok = False
+    check("prefix parent/child round-trip, scalar fixed", ok)
+
+    # (5) is_primitive iff the scalar is a unit; and to/from frame round-trips xy
+    from draft.eisenstein import UNITS
+    ok = all(AffineTopograph.from_xy(E, P).frame().is_primitive()
+             == (AffineTopograph.from_xy(E, P).frame().s in UNITS) for P in pts)
+    check("is_primitive() <=> scalar a unit", ok)
+    ok = all(E.point(*P).frame().topograph().xy() == P for P in pts)
+    check("frame -> topograph (and back) recovers the point", ok)
+
+    # (6) curve CM interop: frame glv/negate agree with the slope reps
+    ok = all(AffineTopograph.from_xy(E, P).frame().glv().xy()
+             == ((E.beta * P[0]) % E.p, P[1]) for P in pts)
+    ok = ok and all(AffineTopograph.from_xy(E, P).frame().negate().xy()
+                    == (P[0], (-P[1]) % E.p) for P in pts)
+    check("frame glv/negate match the curve CM action", ok)
+
+    # (7) Frame is a first-class node: every rep .frame() recovers P, and frame
+    # converts out to every rep (native within the lift family, hub for Net)
+    ok = True
+    for P in pts:
+        for r in reps(E, P):
+            if r.frame().xy() != P: ok = False
+        f = Coordinate.from_xy(E, P).frame()
+        if f.vector != Coordinate.from_xy(E, P).limbs: ok = False   # native, no round-trip
+        if not (f.coordinate().xy() == P and f.net().xy() == P
+                and f.topograph().xy() == P): ok = False
+    check("Frame first-class: every rep <-> frame preserves the point", ok)
+
+    # (8) evaluate: the one-way bridge to a shifted quotient (alpha = pi_E - 1).
+    # It descends (well-defined from the exact (W,s)); the parent map does not,
+    # and by comaximality the mod-pi residue alone determines nothing here.
+    alpha = E.annihilator()
+    ok = True
+    for P in pts:
+        fr = E.point(*P).frame()
+        v0, v1 = fr.vector
+        if fr.evaluate(alpha) != (v0 % alpha, v1 % alpha):
+            ok = False
+    check("frame.evaluate(pi-1): coordinate class in R/(pi-1), one-way bridge", ok)
 
 
 def exercise_norm_rings(E, pts, name):
@@ -370,6 +452,7 @@ if __name__ == "__main__":
     Et = Curve.toy(79, 3)
     toy_pts = [P for P in Et.all_points()][:20]
     exercise(Et, toy_pts, "toy p=79")
+    exercise_frame(Et, toy_pts, "toy p=79")
     exercise_norm_rings(Et, toy_pts, "toy p=79")
     exercise_endomorphism(Et, toy_pts, "toy p=79")
     exercise_fan_carry(Et, toy_pts, "toy p=79")
@@ -387,6 +470,7 @@ if __name__ == "__main__":
     fam = [G, ((beta * G[0]) % E.p, G[1]), ((beta * beta * G[0]) % E.p, G[1]),
            (G[0], (-G[1]) % E.p)]
     exercise(E, fam, "secp256k1 (G and CM images)")
+    exercise_frame(E, fam, "secp256k1")
     exercise_norm_rings(E, fam, "secp256k1")
     exercise_counting(E, "secp256k1")
 

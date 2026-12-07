@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Callable, Optional
 if TYPE_CHECKING:
     from .coordinate import Coordinate
     from .curve import Curve
+    from .frame import Frame
     from .net import Net
     from .topograph import AffineTopograph, Topograph2D
 
@@ -38,6 +39,13 @@ class Element:
     def topograph(self) -> "AffineTopograph":
         from .topograph import AffineTopograph
         return AffineTopograph.from_xy(self.curve, self.xy())
+
+    def frame(self) -> "Frame":
+        """The faithful frame (direction word + exact scalar) one step up from the
+        slope. A lift-family member; the lift reps override this to pass the lift
+        natively."""
+        from .frame import Frame
+        return Frame.from_xy(self.curve, self.xy())
 
     def topograph2d(self) -> "Topograph2D":
         """The x-only pi_E-descent node (Topograph2D). A FORGETFUL edge: it keeps

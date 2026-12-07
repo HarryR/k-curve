@@ -10,7 +10,7 @@ Conversions go through the coordinates, never through an index. The field side
 (radial: norms, shells, characters) is representable; the scalar/position side
 (angular: the discrete log) is deliberately excluded — that exclusion is the point.
 
-## The three point representations
+## The point representations
 
 Each wraps the same point and converts to the others, dlog-free.
 
@@ -18,14 +18,18 @@ Each wraps the same point and converts to the others, dlog-free.
 |---|---|---|
 | `Coordinate` | the lift $(\xi x, \xi y)$ of the coordinates into $\mathbb Z[\omega]$ | `glv` (limb rotation $\xi(\beta x)=\omega\cdot\xi x$), `negate`, `chi(m)` |
 | `Net` | the point's own elliptic net $W_k$ (algebraic $\sigma$) | `W(k)`, `point_multiple(k)`, `endomorphism(a,c)=[a+c\omega]$, `eisenstein_divide` |
-| `AffineTopograph` | the lift placed in the Eisenstein **CF slope tree** (on $(\pi_E)$) | `parent`/`child`/`address`, `shell`, `frame`/`relative_to`, `glv`, `negate` |
+| `AffineTopograph` | the lift placed in the Eisenstein **CF slope tree** (on $(\pi_E)$) | `parent`/`child`/`address`, `shell`, `fold_matrix`/`relative_to`, `frame`, `glv`, `negate` |
 | `Topograph2D` | the $x$-only $\pi_E$-descent node | `parent`, `shell`, `fan`/`siblings` ($\mu_6$), `lca`/`join_path`, `to_point(y)` |
+| `Frame` | the **faithful frame** one step up: canonical direction word $W$ + exact scalar $s$, $v=s\,p(W)$ | `vector`/`matrix`/`coeffs` (8 ints, $\det=s$), `parent`/`child` (prefix), $D_6$ star `tau`/`sigma1..3`/`neg`, `glv`, `negate` |
 
-**How the edges work.** `Coordinate`, `AffineTopograph`, and `Topograph2D` all hold the
-same Eisenstein lift $\xi$, so they convert **natively** — `limbs` ↔ `slope`, and
-`[0]`-limb → the x-node — with no round-trip through $\mathbb F_p$. `Topograph2D` is the
-**forgetful** x-only projection (the $\pm P$ class); reach it via `.topograph2d()` and exit
-it via `.to_point(y)`, which restores the sign it doesn't carry. `Net` is the one
+**How the edges work.** `Coordinate`, `AffineTopograph`, `Topograph2D`, and `Frame` all hold
+the same Eisenstein lift $\xi$ (`Frame.vector == slope == limbs`), so they convert
+**natively** — no round-trip through $\mathbb F_p$. `Topograph2D` is the **forgetful** x-only
+projection (the $\pm P$ class); reach it via `.topograph2d()` and exit it via `.to_point(y)`.
+`Frame` is the **faithful** structure one step up from the projective slope: it keeps the
+exact scalar the slope's address drops, so $(W,s)$ is a rooted-forest coordinate (one
+direction tree per scalar; prefix moves fix $s$, the $D_6$ star twists it by a unit). See
+[notes/faithful-frame-resolution.md](notes/faithful-frame-resolution.md). `Net` is the one
 field-mediated node (its $W_k\in\mathbb F_p$), so its edges evaluate the point via `xy()`.
 
 Shared CM symmetries that need no scalar: `glv` ($\varphi = [\omega]$, $(x,y)\mapsto(\beta x,y)$)

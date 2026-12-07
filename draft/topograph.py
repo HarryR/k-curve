@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Optional
 from . import eis_canon
 from .base import Element
 from .eisenstein import Eis, ZERO, ONE, UNITS, W
+from .frame import Frame
 
 if TYPE_CHECKING:
     from .base import Point
@@ -169,14 +170,16 @@ class AffineTopograph(Element):
         word = self.address()
         return [self._node_from_word(word[:k]) for k in range(len(word), -1, -1)]
 
-    def frame(self) -> Mat2:
-        """The Bianchi fold matrix in GL_2(Z[omega]); frame . (1:0) = the slope.
-        Folds the canonical address, so frame and address are one word."""
+    def fold_matrix(self) -> Mat2:
+        """The Bianchi fold matrix in GL_2(Z[omega]); fold_matrix . (1:0) = the
+        slope. Folds the canonical address, so it and the address are one word.
+        (Projective -- the det is a unit; the faithful det=content view is
+        .frame(), a first-class Frame.)"""
         return _fold(self.address())
 
     def relative_to(self, other: "AffineTopograph") -> Mat2:
-        """The single T in GL_2(Z[omega]) with self.frame() . T == other.frame()."""
-        return relative(self.frame(), other.frame())
+        """The single T in GL_2(Z[omega]) with self.fold_matrix() . T == other's."""
+        return relative(self.fold_matrix(), other.fold_matrix())
 
     # native CM symmetries (rotate the x-limb; stays in its norm ring)
     def glv(self) -> "AffineTopograph":
@@ -193,6 +196,17 @@ class AffineTopograph(Element):
 
     def x_topograph(self) -> "Topograph2D":
         return Topograph2D(self.curve, self.slope[0])
+
+    # one step up: the FAITHFUL frame (canonical direction word + exact scalar)
+    def frame(self) -> Frame:
+        """The faithful frame one step up: the canonical direction word plus the
+        exact scalar s with slope = s * p (see frame.py). FAITHFUL -- the exact
+        vector, hence the point, is recovered (frame.vector == this slope); the
+        direction address is the same canonical word. The D_6 star and prefix
+        tree navigation live there. Back via frame.topograph()."""
+        if self.slope is None:
+            return super().frame()
+        return Frame.from_vector(self.curve, self.slope[0], self.slope[1])
 
     def __repr__(self) -> str:
         return f"AffineTopograph(slope={self.slope}, shell={self.shell() if self.slope else None})"

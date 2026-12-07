@@ -12,6 +12,7 @@ from .eisenstein import Eis, W
 if TYPE_CHECKING:
     from .base import Point
     from .curve import Curve
+    from .frame import Frame
     from .topograph import AffineTopograph, Topograph2D
 
 Limbs = Optional[tuple[Eis, Eis]]
@@ -51,6 +52,12 @@ class Coordinate(Element):
             raise ValueError("no x-descent node for the identity")
         from .topograph import Topograph2D
         return Topograph2D(self.curve, self.limbs[0])
+
+    def frame(self) -> "Frame":
+        if self.limbs is None:
+            return super().frame()
+        from .frame import Frame
+        return Frame.from_vector(self.curve, self.limbs[0], self.limbs[1])
 
     def chi(self, m: int) -> tuple[int, int]:
         """(chi_m(x), chi_m(y)) -- the m-th power-residue characters of the
