@@ -8,7 +8,7 @@ import random
 from math import isqrt
 
 from draft import (Curve, Coordinate, Net, AffineTopograph, Topograph2D,
-                   Torus, Eis, W, j0_order)
+                   Torus, Move, Eis, W, j0_order)
 from draft import topograph as _topo
 from draft.topograph import is_admissible_digit, descent_walk
 from draft.eisenstein import UNITS
@@ -184,6 +184,80 @@ def exercise_frame(E, pts, name):
         if fr.evaluate(alpha) != (v0 % alpha, v1 % alpha):
             ok = False
     check("frame.evaluate(pi-1): coordinate class in R/(pi-1), one-way bridge", ok)
+
+
+def exercise_navigation(E, pts, name):
+    """Navigation as the GL_2(Z[omega]) group: moves between slope nodes, the three
+    trace regimes, and the Cayley-Hamilton O(log j) fast-forward."""
+    print(f"=== {name}: navigation group (GL_2(Z[omega]) moves) ===")
+    nodes = [AffineTopograph.from_xy(E, P) for P in pts]
+
+    # (1) move_to / apply round-trip (projective: address level)
+    ok = all(a.apply(a.move_to(b)).address() == b.address()
+             for a in nodes for b in nodes[:6])
+    check("apply(move_to(b)) lands on b (address round-trip)", ok)
+
+    # (2) fast-forward: power(j) == j-fold composition (O(log j) vs O(j)). Moves
+    # compose at the frame level; the geodesic from a base is a.apply(M.power(j)).
+    import functools
+    a, b = nodes[0], nodes[1]
+    M = a.move_to(b)
+    ok = all(M.power(j) == (Move.identity() if j == 0
+                            else functools.reduce(lambda x, y: x * y, [M] * j))
+             for j in range(7))
+    check("power(j) == j-fold composition (Cayley-Hamilton fast-forward)", ok)
+    check("one-shot apply(move_to(b)) reads off b", a.apply(M).address() == b.address())
+
+    # (3) group laws
+    check("inverse . move == identity, power(0) == identity",
+          (M.inverse() * M) == Move.identity() and M.power(0) == Move.identity())
+
+    # (4) the three regimes, incl. the torus unit U = 1+zeta as a hyperbolic move
+    tau = Move(Eis(0), Eis(1), Eis(-1), Eis(1))        # x(-omega), order 6
+    Lsh = Move(Eis(1), Eis(1), Eis(0), Eis(1))         # a shear
+    RL = Move(Eis(2), Eis(1), Eis(1), Eis(1))          # tr 3, det 1
+    U = Move(Eis(1), W, -W, Eis(1))                    # 1 + zeta on pairs
+    check("regimes: tau elliptic, shear parabolic, RL & U=1+zeta hyperbolic",
+          tau.regime() == "elliptic" and Lsh.regime() == "parabolic"
+          and RL.regime() == "hyperbolic" and U.regime() == "hyperbolic")
+    check("U.power(j) == U composed j times", U.power(9) == __import__("functools").reduce(
+          lambda x, y: x * y, [U] * 9))
+
+    # (5) fixed slopes. EXACT surd over Z[omega] (any size, no floats): the
+    # discriminant is B^2 - 4AC = tr^2 - 4det. Numeric via mpmath (arbitrary
+    # precision, NOT Python float) stays exact even at crypto scale.
+    import mpmath as mp
+    H = next((a.move_to(b) for a in nodes for b in nodes
+              if a.move_to(b).regime() == "hyperbolic"), None)
+    if H is not None:
+        A, Bq, C = H.fixed_point_quadratic()
+        check("fixed-point surd exact: discriminant == B^2-4AC == tr^2-4det (any size)",
+              H.discriminant() == Bq * Bq - A * C * 4 == H.trace() ** 2 - H.det() * 4)
+        z1, z2 = H.fixed_slopes()               # mpmath, auto-sized precision
+        bits = max(x.a.bit_length() + x.b.bit_length()
+                   for x in (H.a, H.b, H.c, H.d, H.discriminant()))
+        with mp.workprec(2 * bits + 64):
+            w = mp.expjpi(mp.mpf(2) / 3)
+            e = lambda x: mp.mpc(x.a) + mp.mpc(x.b) * w
+            res = max(abs((e(H.a) * z + e(H.b)) / (e(H.c) * z + e(H.d)) - z)
+                      for z in (z1, z2) if e(H.c) * z + e(H.d) != 0)
+        check("fixed_slopes via mpmath are fixed at full curve size (no float)",
+              res < mp.mpf(10) ** -20)
+
+    # (6) Navigator carries the frame, so moves COMPOSE (iterated navigation)
+    nav = a.navigator()
+    Mn = nav.move_to(b.navigator())
+    check("Navigator.apply composes: iterate == power",
+          nav.apply(Mn).apply(Mn) == nav.apply(Mn * Mn) == nav.apply(Mn.power(2)))
+    Hn = Move(Eis(1), W, -W, Eis(1))            # U = 1+zeta, hyperbolic geodesic
+    walk, ok = nav, True
+    for j in range(8):
+        if nav.apply(Hn.power(j)) != walk:
+            ok = False
+        walk = walk.apply(Hn)
+    check("Navigator geodesic: step-by-step == power(j) fast-forward (frame-exact)", ok)
+    check("Navigator move_to/apply round-trip (node address)",
+          nav.apply(nav.move_to(b.navigator())).node().address() == b.address())
 
 
 def exercise_norm_rings(E, pts, name):
@@ -480,6 +554,7 @@ if __name__ == "__main__":
     toy_pts = [P for P in Et.all_points()][:20]
     exercise(Et, toy_pts, "toy p=79")
     exercise_frame(Et, toy_pts, "toy p=79")
+    exercise_navigation(Et, toy_pts, "toy p=79")
     exercise_norm_rings(Et, toy_pts, "toy p=79")
     exercise_endomorphism(Et, toy_pts, "toy p=79")
     exercise_fan_carry(Et, toy_pts, "toy p=79")
@@ -498,6 +573,7 @@ if __name__ == "__main__":
            (G[0], (-G[1]) % E.p)]
     exercise(E, fam, "secp256k1 (G and CM images)")
     exercise_frame(E, fam, "secp256k1")
+    exercise_navigation(E, fam, "secp256k1")
     exercise_norm_rings(E, fam, "secp256k1")
     exercise_counting(E, "secp256k1")
 
@@ -529,6 +605,25 @@ if __name__ == "__main__":
         check("annihilator (pi_E - 1) has norm #E", Eg.annihilator().norm() == n)
         print("  -> one round_div: mod pi_E navigates the FIELD (no scalar); "
               "mod pi_E-1 reduces a known SCALAR.")
+
+        # scalar_frame: point AND scalar live in the SAME space P^1(Z[omega]),
+        # sharing navigation; the CM action [omega] is omega-mult on both sides.
+        from draft.eisenstein import W as _W, ONE as _ONE
+        lam = Eg.glv_lambda()
+        check("glv_lambda: lambda^2 + lambda + 1 = 0 mod #E", (lam * lam + lam + 1) % n == 0)
+        k = 12345 % n
+        sf = Eg.scalar_frame(k)
+        alpha = Eg.pi - _ONE
+        r = Eis(*Eg.glv_reduce(k))                  # r = k mod (pi-1), the scalar's Z[w] rep
+        check("scalar_frame(k) is a Frame with rep r = k mod (pi_E - 1)",
+              sf.vector[0] == r and alpha.divides(r - Eis(k)))
+        check("CM [omega]: (omega*r) == (lambda*k) mod (pi_E - 1)  [scalar map k->lambda k]",
+              (r * _W) % alpha == Eis(*Eg.glv_reduce((lam * k) % n)) % alpha)
+        # the SAME Move connects a point's frame-node and the scalar's frame-node
+        pf = Eg.point(*P).frame()
+        mv = pf.topograph().move_to(sf.topograph())
+        check("one GL_2(Z[omega]) Move takes the point-node to the scalar-node (shared space)",
+              pf.topograph().apply(mv).address() == sf.topograph().address())
 
     # closed-form counting + twist realization at cryptographic size (no scan)
     print("=== secp256k1: closed-form order + twist Weierstrass (crypto size) ===")

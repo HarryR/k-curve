@@ -35,6 +35,13 @@ field-mediated node (its $W_k\in\mathbb F_p$), so its edges evaluate the point v
 Shared CM symmetries that need no scalar: `glv` ($\varphi = [\omega]$, $(x,y)\mapsto(\beta x,y)$)
 and `negate` ($(x,y)\mapsto(x,-y)$).
 
+**Navigation** (`navigation.py`). The moves between slope nodes form the Bianchi group
+$\mathrm{GL}_2(\mathbb Z[\omega])$. A `Move` (`AffineTopograph.move_to(other)`) classifies by the
+normalized trace $\hat t = \mathrm{tr}^2/\det$ into **elliptic** (the $D_6$ star), **parabolic**
+(CF digits) and **hyperbolic** (geodesics — where the torus unit $1+\zeta$ lives), and powers by
+Cayley–Hamilton in $O(\log j)$: `node.apply(move.power(j))` fast-forwards $j$ steps along a
+geodesic, dlog-free. See [notes/navigation-group.md](notes/navigation-group.md).
+
 ```python
 from draft import Curve
 E = Curve.named("secp256k1")

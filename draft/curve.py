@@ -370,6 +370,27 @@ class Curve:
         r = Eis(k) - q * alpha                    # r = k1 + k2*omega
         return r.a, r.b
 
+    def glv_lambda(self) -> int:
+        """The GLV eigenvalue lambda = omega mod (pi_E - 1): phi = [omega] acts on
+        E(F_p) = Z[omega]/(pi_E - 1) as multiplication by lambda, with
+        lambda^2 + lambda + 1 = 0 mod #E. The SCALAR-side shadow of omega,
+        complementary to beta = omega mod pi_E on the field side."""
+        a = self.pi - ONE
+        return (-a.a * pow(a.b, -1, self.order)) % self.order
+
+    def scalar_frame(self, k: int):
+        """A scalar k as a Frame in the SAME space P^1(Z[omega]) as a point's frame.
+        GLV-reduce k to its short representative r = k mod (pi_E - 1) = k1 + k2*omega,
+        then take the slope (r : 1). Points (via their coordinate lift) and scalars
+        (via this) share the navigation of P^1(Z[omega]): the same Move acts on both,
+        and the CM action glv = [omega] is omega-multiplication on both -- realising
+        x -> beta x on a point and k -> lambda k on a scalar. The one thing NOT
+        shared is the link between a point's slope and its own scalar's slope: that
+        map is the discrete log (the barrier). SCALAR SIDE (takes a known k)."""
+        from .frame import Frame
+        k1, k2 = self.glv_reduce(k)
+        return Frame.from_vector(self, Eis(k1, k2), ONE)
+
     def torus(self) -> "Torus":
         """The rank-4 cyclotomic shadow of this curve: the Z[zeta_12]-torus with
         automorphism U = pi_E (embedded via Z[omega] <= Z[zeta_12]). Because pi_E
