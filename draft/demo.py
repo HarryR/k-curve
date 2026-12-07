@@ -548,6 +548,46 @@ def exercise_torus():
     check("v_3(fix_order(n)) = 0 (8 not| n) else 2 + 4*v_3(n/8)", ok)
 
 
+def exercise_matrix_order():
+    """The common order M_2(Z[omega]): K + tau = E_22 generates it as an R-algebra,
+    and the torus Z[zeta_12] is the centraliser of the quarter-turn K."""
+    from draft.eisenstein import ZERO, ONE
+    print("=== the common order M_2(Z[omega]) ===")
+    def mm(A, B):
+        (a, b), (c, d) = A; (e, f), (g, h) = B
+        return ((a*e+b*g, a*f+b*h), (c*e+d*g, c*f+d*h))
+    def addm(A, B):
+        return tuple(tuple(A[i][j] + B[i][j] for j in (0, 1)) for i in (0, 1))
+    def scm(s, A):
+        return tuple(tuple(s * A[i][j] for j in (0, 1)) for i in (0, 1))
+    def unit(i, j):
+        return tuple(tuple(ONE if (r, c) == (i, j) else ZERO for c in (0, 1)) for r in (0, 1))
+    I2 = ((ONE, ZERO), (ZERO, ONE))
+    K = ((ZERO, Eis(-1)), (ONE, ZERO))              # quarter-turn, K^2 = -I
+    tau = ((ZERO, ONE), (Eis(-1), ONE))             # star rotation
+
+    E22 = addm(K, tau)
+    E11 = addm(I2, scm(Eis(-1), E22))
+    E21 = mm(K, E11)
+    E12 = scm(Eis(-1), mm(K, E22))
+    check("K + tau = E_22 (the integral projection)", E22 == unit(1, 1))
+    check("E_11, E_21, E_12 recovered  =>  R[K, tau] = M_2(Z[omega])",
+          E11 == unit(0, 0) and E21 == unit(1, 0) and E12 == unit(0, 1))
+
+    import random
+    random.seed(0)
+    ok = all(mm(K, A) == mm(A, K) for A in
+             (((a, -b), (b, a)) for a, b in
+              ((Eis(random.randint(-4, 4), random.randint(-4, 4)),
+                Eis(random.randint(-4, 4), random.randint(-4, 4))) for _ in range(60))))
+    check("torus = centraliser of K: [[a,-b],[b,a]] commutes with K (= Z[zeta_12])", ok)
+
+    U = addm(I2, scm(-W, K))                        # 1 + zeta = I - omega K
+    detU = U[0][0] * U[1][1] - U[0][1] * U[1][0]
+    check("U = 1+zeta = I - omega K, det = -omega (toral unit in GL_2(R))",
+          U == ((ONE, W), (-W, ONE)) and detU == -W)
+
+
 if __name__ == "__main__":
     # toy: all points by scanning (no scalar)
     Et = Curve.toy(79, 3)
@@ -564,6 +604,7 @@ if __name__ == "__main__":
     exercise_counting(Ec, "toy F_7 (b=4, pi = 3+w)")
     exercise_extension(Ec, "toy F_7")
     exercise_torus()
+    exercise_matrix_order()
 
     # secp256k1: G and its CM images (GLV orbit, negation) -- still no scalar
     E = Curve.named("secp256k1")
