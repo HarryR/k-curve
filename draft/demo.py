@@ -446,6 +446,33 @@ def exercise_torus():
     check("zeta^12 = 1 and zeta^6 = -1 in Z[zeta_12]",
           z ** 12 == ONE12 and (z ** 6).c == (-1, 0, 0, 0))
 
+    # (5) the prime-by-prime mechanism: p | fix_order(n) iff a residue order of U
+    # divides n. U = 1+zeta is a primitive root of F_9 at the ramified prime 3.
+    check("ramified prime 3: unit_residue_orders == (8,) (U a primitive root of F_9)",
+          T.unit_residue_orders(3) == (8,))
+    check("split prime 13: unit_residue_orders == (2, 3, 4, 12)",
+          T.unit_residue_orders(13) == (2, 3, 4, 12))
+    ok = True
+    for p in (2, 3, 5, 7, 13):
+        orders = T.unit_residue_orders(p)
+        for n in range(1, 25):
+            divides = (T.fix_order(n) % p == 0)
+            by_order = any(n % o == 0 for o in orders)
+            if divides != by_order:
+                ok = False
+    check("p | fix_order(n)  <=>  some residue order of U divides n", ok)
+
+    # (6) the ramified valuation formula: v_3(fix_order(n)) = 0 unless 8|n,
+    # then 2 + 4*v_3(n/8) -- the e=2 doubled lifting-the-exponent
+    def _v(m, p):
+        k = 0
+        while m % p == 0:
+            m //= p; k += 1
+        return k
+    ok = all(T.fix_order_valuation(3, n)
+             == (0 if n % 8 else 2 + 4 * _v(n // 8, 3)) for n in range(1, 49))
+    check("v_3(fix_order(n)) = 0 (8 not| n) else 2 + 4*v_3(n/8)", ok)
+
 
 if __name__ == "__main__":
     # toy: all points by scanning (no scalar)

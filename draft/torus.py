@@ -113,6 +113,59 @@ class Torus:
         d = _smith_invariant_factors(self.displacement(n).mul_matrix())
         return tuple(x for x in d if x != 1)
 
+    # --- the prime-by-prime mechanism of fix_order (residue orders of U) ------
+    def _residue_data(self, p: int) -> list[tuple[int, int, int]]:
+        """Per prime P of Z[zeta_12] over p: (residue-field degree, ramification
+        multiplicity, multiplicative order of U in O/P). From the factorisation of
+        Phi_12 mod p; U is read as the polynomial self.U.c in zeta."""
+        from sympy.polys.galoistools import gf_factor, gf_pow_mod, gf_rem
+        from sympy.polys.domains import ZZ
+        from sympy import factorint
+        phi = [1, 0, -1, 0, 1]                      # Phi_12 = x^4 - x^2 + 1, high->low
+        _, facs = gf_factor(phi, p, ZZ)
+        u = [self.U.c[3], self.U.c[2], self.U.c[1], self.U.c[0]]   # U in t=zeta, high->low
+        data = []
+        for g, mult in facs:
+            d = len(g) - 1
+            base = gf_rem(u, g, p, ZZ)
+            if base in ([], [0]):                   # U == 0 mod P: U is not a unit there
+                continue
+            e = p ** d - 1                          # |residue-field units|
+            order = e
+            for q in factorint(e):
+                while order % q == 0 and gf_pow_mod(base, order // q, g, p, ZZ) == [1]:
+                    order //= q
+            data.append((d, mult, order))
+        return data
+
+    def unit_residue_orders(self, p: int) -> tuple[int, ...]:
+        """The multiplicative orders of U in the residue fields O/P, one per prime
+        P over p (the distinct irreducible factors of Phi_12 mod p). The mechanism
+        of divisibility:
+
+            p | fix_order(n)  <=>  n is divisible by one of these orders.
+
+        p = 3 is the ramified prime: a single order 8 = |F_9^*|, so U = 1 + zeta is
+        a PRIMITIVE ROOT of the residue field F_9 (and 3 | fix_order(n) iff 8 | n).
+        A split prime like 13 gives several orders ({2,3,4,12})."""
+        return tuple(sorted({o for _, _, o in self._residue_data(p)}))
+
+    def fix_order_valuation(self, p: int, n: int) -> int:
+        """v_p(fix_order(n)) -- exact. It is 0 unless some order in
+        unit_residue_orders(p) divides n; then a lifting-the-exponent in that
+        order. At the RAMIFIED prime 3 the lift is doubled:
+
+            v_3(fix_order(n)) = 0            (8 does not divide n)
+                              = 2 + 4*v_3(n/8)   (8 | n),
+
+        the e=2 correction -- the k-curves shadow of 'Frobenius breaks at 3'."""
+        f = self.fix_order(n)
+        k = 0
+        while f % p == 0:
+            f //= p
+            k += 1
+        return k
+
 
 # --- integer linear algebra --------------------------------------------------
 def _det4(m: Matrix) -> int:
