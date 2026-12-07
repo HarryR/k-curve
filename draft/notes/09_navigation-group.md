@@ -1,9 +1,9 @@
 # Navigation as the GL2(Z[omega]) group: three regimes, one power law
 
 > **Built** (`navigation.py`, `Move`; `AffineTopograph.move_to`/`apply`; demo green).
-> Unifies the `D_6` star ([faithful-frame-resolution.md](faithful-frame-resolution.md))
+> Unifies the `D_6` star ([04_faithful-frame-resolution.md](04_faithful-frame-resolution.md))
 > with the torus unit dynamics
-> ([torus-subfield-decomposition.md](torus-subfield-decomposition.md)); regimes and the
+> ([06_torus-subfield-decomposition.md](06_torus-subfield-decomposition.md)); regimes and the
 > power law from the parent project (HYPEROPS §3, §10.11).
 
 ## The picture
@@ -35,7 +35,7 @@ random moves.*)* This is the capability the draft lacks: a **fast-forward** of `
 repeated path (a geodesic / periodic word) in `O(log j)` rather than folding a length-`j` word.
 
 The deep point: the **torus unit `U=1+zeta` is a hyperbolic move** (`[[1,omega],[-omega,1]]`, det
-`-omega`), and powering it is the Pell recurrence (`torus-subfield-decomposition.md`). So the
+`-omega`), and powering it is the Pell recurrence (`06_torus-subfield-decomposition.md`). So the
 frame's tree navigation (elliptic + parabolic, `det` a 6th root of unity) and the torus's unit
 dynamics (hyperbolic) are *one* `GL_2(Z[omega])` story, unified by the quadratic power law.
 

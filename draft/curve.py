@@ -391,6 +391,16 @@ class Curve:
         k1, k2 = self.glv_reduce(k)
         return Frame.from_vector(self, Eis(k1, k2), ONE)
 
+    def scalar_ev(self, r: Eis) -> int:
+        """LOWER a Z[omega] representative back to a scalar in Z/#E:
+        r = a + b*omega  |->  a + b*lambda  (mod #E), lambda = glv_lambda. The exact
+        scalar-side dual of ev (which lowers to F_p by a + b*beta mod p); it inverts
+        scalar_frame (scalar_ev of its rep == k mod #E). dlog-free -- an evaluation.
+        It does NOT turn a point's frame into the point's scalar: that map is the
+        discrete log (lowering a point's lift here gives the scalar-evaluation of its
+        x-coordinate, an unrelated number)."""
+        return (r.a + r.b * self.glv_lambda()) % self.order
+
     def torus(self) -> "Torus":
         """The rank-4 cyclotomic shadow of this curve: the Z[zeta_12]-torus with
         automorphism U = pi_E (embedded via Z[omega] <= Z[zeta_12]). Because pi_E

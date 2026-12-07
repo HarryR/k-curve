@@ -665,6 +665,17 @@ if __name__ == "__main__":
         mv = pf.topograph().move_to(sf.topograph())
         check("one GL_2(Z[omega]) Move takes the point-node to the scalar-node (shared space)",
               pf.topograph().apply(mv).address() == sf.topograph().address())
+        # LOWERING: scalar_ev inverts scalar_frame, and lift-act-lower realises the
+        # scalar's own affine arithmetic (shift / CM rotation / dilation) through the frame
+        check("lower o lift: scalar_ev(r) == k mod #E (round-trip)", Eg.scalar_ev(r) == k)
+        kQ = 6789
+        rQ = Eis(*Eg.glv_reduce(kQ))
+        check("lift-act-lower, translation: (r + rQ) -> k + kQ",
+              Eg.scalar_ev((r + rQ) % alpha) == (k + kQ) % n)
+        check("lift-act-lower, CM [omega]:  (omega*r) -> lambda*k",
+              Eg.scalar_ev((r * _W) % alpha) == (lam * k) % n)
+        check("lift-act-lower, doubling:    (2*r)     -> 2*k",
+              Eg.scalar_ev((r * Eis(2)) % alpha) == (2 * k) % n)
 
     # closed-form counting + twist realization at cryptographic size (no scan)
     print("=== secp256k1: closed-form order + twist Weierstrass (crypto size) ===")

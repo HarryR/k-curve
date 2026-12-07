@@ -144,7 +144,7 @@ class Frame(Element):
         And by comaximality (1 = m - (m-1)) the mod-m residue alone determines
         nothing here: it is the exact (word, scalar) that fixes this image, and
         the image is the coordinate's class, not a position. See
-        notes/torus-frame-unification.md."""
+        notes/05_torus-frame-unification.md."""
         if self.word is None:
             raise ValueError("the identity has no vector to evaluate")
         v0, v1 = self.vector

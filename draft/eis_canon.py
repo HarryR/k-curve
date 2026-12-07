@@ -21,7 +21,7 @@ Ties on the hexagon boundary:
   * midpoint/vertex (only at k=1, N(a1) in {3,4}): fix a1 in A1_SMALL.
 
 Proof of existence, uniqueness and prefix-closure (no stabiliser census needed):
-draft/notes/canonical-cf-proof.md.
+draft/notes/01_canonical-cf-proof.md.
 
 Ported from experiments/eis-canon/eis_canonical.py (response 1), which verifies:
 round-trip, agreement with an independent brute parent-recursion, ALL prefixes

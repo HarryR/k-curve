@@ -15,7 +15,7 @@ t_hat = tr^2 * conj(det) in Z[omega]) into the three SL_2 regimes:
 The one law unifying them is Cayley-Hamilton,  M^2 = tr(M) M - det(M) I, so every
 power is a two-term combination and `power(j)` is O(log j) -- the field-side
 fast-forward (jump j steps along a repeated path, no scalar). See
-draft/notes/navigation-group.md.
+draft/notes/09_navigation-group.md.
 """
 from __future__ import annotations
 

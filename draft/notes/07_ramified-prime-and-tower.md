@@ -2,7 +2,7 @@
 
 > **Mechanism implemented and verified; one core left open (parent-side).** Supports
 > `torus.py` (`unit_residue_orders`, `fix_order_valuation`). Continues
-> [torus-subfield-decomposition.md](torus-subfield-decomposition.md); the open core is
+> [06_torus-subfield-decomposition.md](06_torus-subfield-decomposition.md); the open core is
 > HYPEROPS.md open question 4 (`sbt-cycles`).
 
 The live thread was the one piece that is *not* classical: the `p`-adic tower limit versus

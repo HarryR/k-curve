@@ -1,6 +1,6 @@
 # Rank-4 cyclotomic torus — answers (verified)
 
-Resolution of the five questions in [torus-connections.md](torus-connections.md). The
+Resolution of the five questions in [02_torus-connections.md](02_torus-connections.md). The
 answer is arithmetic-geometric (the torus's "traffic" is to abelian surfaces), so unlike
 the question it uses curves / abelian varieties. **Independently verified against
 `draft/torus.py`** (numbers below); one correction to the source draft is flagged in Q3.

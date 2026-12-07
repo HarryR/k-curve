@@ -3,8 +3,8 @@
 > **Resolved (expert; integral claims verified).** The one object behind the navigation
 > operations. Ties together `navigation.py` (`Move`/`GL_2`), `frame.py`, `torus.py`
 > (`Z[zeta_12]`), and the `D_6` star. Continues
-> [navigation-group.md](navigation-group.md) and
-> [torus-subfield-decomposition.md](torus-subfield-decomposition.md).
+> [09_navigation-group.md](09_navigation-group.md) and
+> [06_torus-subfield-decomposition.md](06_torus-subfield-decomposition.md).
 
 ## The order
 

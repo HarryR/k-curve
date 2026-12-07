@@ -2,10 +2,10 @@
 
 > **Verified identities; the interpretation resolved (two further expert rounds).**
 > Supports `torus.py` (and `frame.py`). Grounds the torus of
-> [torus-connections-answers.md](torus-connections-answers.md) in the parent project
+> [03_torus-connections-answers.md](03_torus-connections-answers.md) in the parent project
 > `sbt-cycles` (HYPEROPS.md, §3/§8/§10) and connects it to the faithful frame
-> ([faithful-frame-resolution.md](faithful-frame-resolution.md),
-> [torus-frame-unification.md](torus-frame-unification.md)).
+> ([04_faithful-frame-resolution.md](04_faithful-frame-resolution.md),
+> [05_torus-frame-unification.md](05_torus-frame-unification.md)).
 
 ## Setup
 
@@ -42,7 +42,7 @@ Each quadratic subfield carries one reading, and the representations sort onto t
 Two determinants are in play, and they are **not** the same object:
 
 - the forest **content** $s\in R$ — the Eisenstein scalar of the faithful descent, generating
-  $(u,v)$ ([faithful-frame-resolution.md](faithful-frame-resolution.md));
+  $(u,v)$ ([04_faithful-frame-resolution.md](04_faithful-frame-resolution.md));
 - the **signed area** $D=ad-bc\in\mathbb Z$ — the arrows $u=a+b\omega,\ v=c+d\omega$ read as
   columns of an *integer* $2\times2$ matrix.
 

@@ -37,7 +37,7 @@ shift of finite type of order $\le2$).
 
 ## Why it works — the structural reason (now proved)
 
-Full proof: `canonical-cf-proof.md`. The mechanism, stated correctly:
+Full proof: `01_canonical-cf-proof.md`. The mechanism, stated correctly:
 
 $H$ is an exact fundamental domain for $\mathcal O=\mathbb Z[\omega]$ acting by **translation**
 (every class of $\mathbb C/\mathcal O$ meets $H$ once). The prefix property does **not** require a
@@ -58,7 +58,7 @@ the forward nearest-integer map repairs it.
 
 ## Status / what is left
 
-- **The written proof is done** (`canonical-cf-proof.md`): existence, uniqueness, prefix-closure,
+- **The written proof is done** (`01_canonical-cf-proof.md`): existence, uniqueness, prefix-closure,
   with the digit-set, depth, and `child_ok` corollaries. It corrects three claims of an earlier
   draft (the sextant framing; that edge ties avoid $k\ge2$ — they do occur; that uniqueness needs
   the stabiliser census — it does not).

@@ -1,8 +1,8 @@
 # Torus and frame: reduction of lattice maps mod an ideal
 
 > **Resolved** (expert; verified against `draft/eis_canon.py`). Companion to
-> [faithful-frame-resolution.md](faithful-frame-resolution.md); relates it to
-> [torus-connections-answers.md](torus-connections-answers.md). Supports `frame.py`
+> [04_faithful-frame-resolution.md](04_faithful-frame-resolution.md); relates it to
+> [03_torus-connections-answers.md](03_torus-connections-answers.md). Supports `frame.py`
 > (`Frame.evaluate`) and `torus.py`.
 
 Two structures over $R=\mathbb Z[\omega]$ ($\omega^2+\omega+1=0$; norm-Euclidean PID,
@@ -56,7 +56,7 @@ For $\alpha=1-U^n$ this is the fixed-point group of $U^n$ — the shift is the f
 equation $U^nx=x$ on $T$. In a **split** order such as $R\otimes_{\mathbb Z}R$ a nonzero
 $\alpha$ can be a **zero-divisor**: then multiplication has determinant $0$ and the quotient
 is infinite — the non-PID face of the obstruction from
-[torus-connections-answers.md](torus-connections-answers.md).
+[03_torus-connections-answers.md](03_torus-connections-answers.md).
 
 ## Corrections to the original conjectures
 

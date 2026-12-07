@@ -2,8 +2,8 @@
 
 > **Resolved (expert; checkable claims verified).** The unifying object is the Lefschetz
 > zeta of multiplication by `α`; three proposed refinements were corrected. Rests on
-> [torus-subfield-decomposition.md](torus-subfield-decomposition.md) and
-> [ramified-prime-and-tower.md](ramified-prime-and-tower.md); the open core stays HYPEROPS Q4.
+> [06_torus-subfield-decomposition.md](06_torus-subfield-decomposition.md) and
+> [07_ramified-prime-and-tower.md](07_ramified-prime-and-tower.md); the open core stays HYPEROPS Q4.
 
 ## The object, and the real unification
 

@@ -1,7 +1,7 @@
 # Rank-4 cyclotomic torus — connection question (handover)
 
 > **Answered** — verified resolution in
-> [torus-connections-answers.md](torus-connections-answers.md). (The question below is kept
+> [03_torus-connections-answers.md](03_torus-connections-answers.md). (The question below is kept
 > as posed.)
 
 A self-contained question for an outside reader: **how can the rank-4 cyclotomic torus
@@ -59,4 +59,4 @@ subring inclusion $\mathbb Z[\omega]\subset\mathbb Z[\zeta_{12}]$ giving $\mathr
 `draft/torus.py` (`Z12`, `Torus`, `Torus.fix_order/fix_structure`, `Z12.from_omega`); the
 square-group structure of $\mathrm{Fix}(U^n)$ for $U=1+\zeta$ is settled in
 `square-group-question.md`; the rank-2 $\mathbb Z[\omega]$ canonical CF (question 2's model) in
-`draft/notes/canonical-cf-proof.md`.
+`draft/notes/01_canonical-cf-proof.md`.

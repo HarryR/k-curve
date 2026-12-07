@@ -29,7 +29,7 @@ projection (the $\pm P$ class); reach it via `.topograph2d()` and exit it via `.
 `Frame` is the **faithful** structure one step up from the projective slope: it keeps the
 exact scalar the slope's address drops, so $(W,s)$ is a rooted-forest coordinate (one
 direction tree per scalar; prefix moves fix $s$, the $D_6$ star twists it by a unit). See
-[notes/faithful-frame-resolution.md](notes/faithful-frame-resolution.md). `Net` is the one
+[notes/04_faithful-frame-resolution.md](notes/04_faithful-frame-resolution.md). `Net` is the one
 field-mediated node (its $W_k\in\mathbb F_p$), so its edges evaluate the point via `xy()`.
 
 Shared CM symmetries that need no scalar: `glv` ($\varphi = [\omega]$, $(x,y)\mapsto(\beta x,y)$)
@@ -40,7 +40,7 @@ $\mathrm{GL}_2(\mathbb Z[\omega])$. A `Move` (`AffineTopograph.move_to(other)`) 
 normalized trace $\hat t = \mathrm{tr}^2/\det$ into **elliptic** (the $D_6$ star), **parabolic**
 (CF digits) and **hyperbolic** (geodesics — where the torus unit $1+\zeta$ lives), and powers by
 Cayley–Hamilton in $O(\log j)$: `node.apply(move.power(j))` fast-forwards $j$ steps along a
-geodesic, dlog-free. See [notes/navigation-group.md](notes/navigation-group.md).
+geodesic, dlog-free. See [notes/09_navigation-group.md](notes/09_navigation-group.md).
 
 ```python
 from draft import Curve

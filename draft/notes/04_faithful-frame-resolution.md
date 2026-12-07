@@ -2,7 +2,7 @@
 
 > **Resolved** (two expert rounds; verified against `draft/eis_canon.py`). Supports
 > `draft/frame.py`. Builds on the canonical direction tree of
-> [canonical-cf-proof.md](canonical-cf-proof.md).
+> [01_canonical-cf-proof.md](01_canonical-cf-proof.md).
 
 ## Setup
 
@@ -13,7 +13,7 @@ and a nonzero $v=(v_0,v_1)\in R^2$.
 
 On the projective line $\mathbb P^1(R)$ (primitive vectors mod $R^\times$) there is the
 norm-Euclidean continued-fraction / Bianchi tree: $\mathrm{GL}_2(R)$ acts, and
-[canonical-cf-proof.md](canonical-cf-proof.md) shows a **canonical prefix-closed** word
+[01_canonical-cf-proof.md](01_canonical-cf-proof.md) shows a **canonical prefix-closed** word
 exists (the nearest-integer CF is only suffix-closed; running Euclid on the convergent
 denominators *backward* + a $\mu_6$ untwist repairs it), so $\mathbb P^1(R)$ is a rooted
 tree. A **frame** is $M\in\mathrm{GL}_2(R)$ ($\det\in R^\times$) whose first column is a
@@ -64,7 +64,7 @@ $v$ as the first column — is faithful.
   $((\pi,0),(0,\pi))=\pi R\times\pi R$ is non-principal (a unit generator gives the whole
   ring, a $\pi$-generator a proper subset). So single-scalar content extraction fails one
   level up. This is a *different* obstruction from the rank-4 cyclotomic sibling
-  $R\otimes\mathbb Z[i]=\mathbb Z[\zeta_{12}]$ ([torus-connections-answers.md](torus-connections-answers.md)),
+  $R\otimes\mathbb Z[i]=\mathbb Z[\zeta_{12}]$ ([03_torus-connections-answers.md](03_torus-connections-answers.md)),
   which is maximal but blocked by **unit rank 1**:
 
   | one step up | rank-4 nature | clean recursion blocked by |
@@ -93,7 +93,7 @@ stored.
 **Parent / navigation.** Encode $v$ as $(W,s)$. For nonempty $W$,
 $\operatorname{parent}(W,s)=(W^-,s)$ (drop the last digit); in vectors, if $F(W)=[p,r]$
 the child is $s\,p$ and its parent is $s\,r$ — the previous convergent at the **same** scale.
-Prefix-closure (from [canonical-cf-proof.md](canonical-cf-proof.md)) guarantees $W^-$ is the
+Prefix-closure (from [01_canonical-cf-proof.md](01_canonical-cf-proof.md)) guarantees $W^-$ is the
 canonical address of the parent’s direction. Each component’s root is $(\varnothing,s)$, the
 exact vector $(s,0)$. Farey triangles ($0,1,\infty$) add adjacency but no parent ambiguity.
 
