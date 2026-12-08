@@ -1,4 +1,4 @@
-# `draft/` — one $j=0$ curve point, in three dlog-free encodings
+# `kcurve/` — one $j=0$ curve point, in three dlog-free encodings
 
 A small object-oriented interface for $j=0$ CM elliptic curves
 ($y^2 = x^3 + b$ over $\mathbb F_p$, $p \equiv 1 \pmod 3$, $\mathrm{End}(E) = \mathbb Z[\omega]$).
