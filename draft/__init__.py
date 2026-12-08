@@ -30,10 +30,16 @@ from .navigation import Move
 from .base import Element
 from .family import Family, BN254, BLS12_381
 from .torus import Z12, Torus
+from .gauss import Zi, GaussFrame
 from .extension import Fq, ExtensionCurve, division_polynomial
+from .symplectic import TorsionNavigator, embedding_degree
+from .cmtrace import CMTrace
+from .scalar import ScalarField, destructure, DESTRUCTORS
 
 __all__ = ["Eis", "W", "eis_gcd", "Curve", "Twist", "Coordinate", "Net",
            "AffineTopograph", "Topograph2D", "Navigator", "Frame", "Move", "Element",
-           "Family", "BN254", "BLS12_381", "Z12", "Torus",
+           "Family", "BN254", "BLS12_381", "Z12", "Torus", "Zi", "GaussFrame",
            "Fq", "ExtensionCurve", "division_polynomial",
+           "TorsionNavigator", "embedding_degree", "CMTrace",
+           "ScalarField", "destructure", "DESTRUCTORS",
            "j0_order", "eisenstein_prime"]

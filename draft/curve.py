@@ -339,6 +339,22 @@ class Curve:
         u = 1 is this curve; the others have Frobenius u*pi_E, norm still p."""
         return [Twist(self, u) for u in UNITS]
 
+    def twist(self, b_prime: int) -> "Twist":
+        """Forward map (partner to Twist.weierstrass): the Frobenius-level Twist of
+        the j=0 curve y^2 = x^3 + b_prime over the SAME F_p.
+
+        The six twists y^2 = x^3 + b*g^i are the sextic-character rotations of this
+        curve's Frobenius: as b' runs through the classes of F_p^*/(F_p^*)^6, pi_E is
+        rotated through mu_6 (the finite part of the CM Hecke Grossencharacter -- see
+        draft/notes/25_grossencharacter-explicit.md). The sextic class of b'/b is
+        chi(b',6) - chi(b,6) mod 6; here we return the matching Twist by its order
+        (j0_order is closed-form, so this is dlog-free and scan-free)."""
+        n = j0_order(self.p, b_prime % self.p)
+        for t in self.twists():
+            if t.order == n:
+                return t
+        raise ValueError(f"{b_prime} is not a sextic twist of this curve")
+
     def over(self, n: int) -> "ExtensionCurve":
         """The same curve realized over F_{p^n} (toy-scale coordinate work)."""
         from .extension import ExtensionCurve

@@ -74,3 +74,19 @@ print(f"#E={n}  points={len(pts)}  distinct images={len(set(img))}  (injective)"
 `β = ω mod π`, `λ = ω mod (π−1)` — the two evaluations of `ω`. Both columns round-trip
 (`ev∘lift = id`, `scalar_ev∘scalar_frame = id`), and lift→act→lower reproduces each
 side's arithmetic.
+
+## End-note: what `Φ` actually is
+
+`Φ` is **not** a translation through the shared reference frame, and it is not the
+point's scalar/position. It composes two *different-modulus* halves: the **field** lift
+`lift(x)` (the minimal-norm representative mod `π`) followed by the **scalar** evaluation
+`scalar_ev` (at `λ`, i.e. mod `π−1`). So it reads a field-side representative on the
+scalar side — `lift` and `scalar_ev` are the opposite columns of the square above, not a
+matched pair.
+
+What it *is*: a well-defined, deterministic, **injective labelling** of the points by
+pairs in `(Z/#E)²` — well-defined because `lift` picks the canonical minimal-norm
+representative, so the stated injectivity / negation-equivariance / non-surjectivity all
+hold as computed. It is a reliable mapping in its own right; it is simply not the
+shared-frame round-trips (`scalar_frame`/`scalar_ev` for a scalar, `.frame()`/`.xy()` for
+a point) — those are in [12_shared-reference-frame.md](12_shared-reference-frame.md).

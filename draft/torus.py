@@ -19,7 +19,10 @@ curve module, several invariant factors can be nontrivial).
 from __future__ import annotations
 
 from math import gcd
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
+
+if TYPE_CHECKING:
+    from .gauss import GaussFrame, Zi
 
 # A 4x4 integer matrix (rows of 4 ints).
 Matrix = list[list[int]]
@@ -77,6 +80,19 @@ class Z12:
 
     def norm(self) -> int:
         return abs(_det4(self.mul_matrix()))
+
+    def gauss_coords(self) -> "tuple[Zi, Zi]":
+        """Coordinates (g0, g1) in the Z[i]-module basis {1, zeta}: self = g0 + g1*zeta,
+        using zeta^2 = 1 + i*zeta, zeta^3 = i. Exact. The Q(i)/crossing view (note 52)."""
+        from .gauss import z12_to_gauss
+        return z12_to_gauss(self.c)
+
+    def gauss_frame(self) -> "GaussFrame":
+        """The faithful Q(i)-direction frame of this torus element (its Z[i]-slope's
+        canonical CF word + Gaussian content). dlog-free; frames the crossing direction,
+        does not realise the crossing (notes 29, 32)."""
+        from .gauss import GaussFrame
+        return GaussFrame.from_z12(self.c)
 
     def __eq__(self, o: object) -> bool:
         return isinstance(o, Z12) and self.c == o.c

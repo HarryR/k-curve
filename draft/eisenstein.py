@@ -73,6 +73,13 @@ class Eis:
     def trace(self) -> int:
         return 2 * self.a - self.b                 # self + conj(self)
 
+    def mul_matrix(self) -> list[list[int]]:
+        """2x2 integer matrix of multiplication-by-self on the basis 1, w
+        (columns = self*1, self*w; w^2 = -1 - w). det = norm, trace = trace.
+        Its Smith normal form gives Z[w]/(self) as an abelian group."""
+        a, b = self.a, self.b
+        return [[a, -b], [b, a - b]]               # self*1 = (a, b); self*w = (-b, a-b)
+
     # --- division: nearest, remainder, exact --------------------------------
     def round_div(self, o: EisLike) -> "Eis":
         """Nearest Eisenstein integer to self / o (true nearest: the 9 lattice

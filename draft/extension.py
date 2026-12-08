@@ -475,6 +475,58 @@ class ExtensionCurve:
             Q = self.add(Q, Q); k >>= 1
         return R
 
+    # --- Frobenius eigenline tooling (dlog-free), for ell prime to p split with
+    #     DISTINCT eigenvalues: E[ell] = the two Frobenius eigenlines G_{r1}, G_{r2}.
+    def frobenius(self, P: FqPoint) -> FqPoint:
+        """The p-power Frobenius (x, y) -> (x^p, y^p), p = base characteristic. On
+        E(F_{p^n}) it generates Gal(F_{p^n}/F_p); on E[ell] it acts as the integer
+        matrix of Frobenius, diagonal on the eigenlines."""
+        p = self.base.p
+        return None if P is None else (P[0] ** p, P[1] ** p)
+
+    def frobenius_eigenvalues(self, ell: int) -> tuple[int, int]:
+        """The two Frobenius eigenvalues mod ell -- the roots of X^2 - t X + p
+        (t = trace of Frobenius). Requires ell != p with DISTINCT roots mod ell (so
+        E[ell] splits as two Frobenius eigenlines); raises otherwise."""
+        if ell == self.base.p:
+            raise ValueError("ell must be prime to the characteristic")
+        p, t = self.base.p % ell, (self.base.p + 1 - self.base.order) % ell
+        roots = [r for r in range(ell) if (r * r - t * r + p) % ell == 0]
+        if len(roots) != 2:
+            raise ValueError(f"Frobenius has no two distinct eigenvalues mod {ell}")
+        return tuple(roots)
+
+    def eigenvalue_of(self, P: FqPoint, ell: int) -> int:
+        """For a nonzero P in E[ell] on a single Frobenius eigenline, the eigenvalue
+        r with Frob(P) = [r]P. (Labels which line P is on; dlog-free.)"""
+        fp = self.frobenius(P)
+        for r in self.frobenius_eigenvalues(ell):
+            if fp == self.mul(r, P):
+                return r
+        raise ValueError("P is not a Frobenius eigenvector mod ell")
+
+    def eigen_component(self, P: FqPoint, ell: int, keep: int) -> FqPoint:
+        """The component of P in E[ell] on the `keep` Frobenius eigenline, dlog-free:
+        [(keep - drop)^{-1}] (Frob(P) - [drop]P), drop the other eigenvalue. The two
+        components sum to P; this routes a mixed point to its line without a dlog."""
+        r1, r2 = self.frobenius_eigenvalues(ell)
+        drop = r2 if keep == r1 else r1
+        inv = pow((keep - drop) % ell, -1, ell)
+        return self.mul(inv, self.add(self.frobenius(P), self.mul((-drop) % ell, P)))
+
+    def moore_determinant(self, P: FqPoint) -> "Fqe":
+        """The Moore determinant D(P) = det[[x, y], [x^p, y^p]] = x y^p - x^p y
+        (p = base characteristic). A Frobenius-EQUIVARIANT CM readout: D(Frob P) = D(P)^p
+        and, for the CM map psi=[omega]: (x,y)->(beta x, y), D(psi P) = beta . D(P). So the
+        CM orbit {P, psiP, psi^2 P} gets distinct values D, beta D, beta^2 D -- it resolves
+        ORIENTATION (which no Frobenius-invariant statistic can). Vanishes iff x, y are
+        F_p-linearly dependent. See draft/notes/42."""
+        if P is None:
+            raise ValueError("the identity has no Moore determinant")
+        p = self.base.p
+        x, y = P
+        return x * y ** p - x ** p * y
+
     def rational_torsion_x_count(self, m: int) -> int:
         """How many of E[m]'s abscissae are F_{p^n}-rational: deg of
         gcd(psi_m, X^{p^n} - X) over F_p[X]. Scalable (F_p[X], small degree,
@@ -512,6 +564,79 @@ class ExtensionCurve:
                 if not yr.is_zero():
                     pts.append((xr2, -yr))
         return pts
+
+    # ---- the Tate pairing (Miller's algorithm) -----------------------------
+    def _line(self, A: FqPoint, B: FqPoint, X: FqPoint) -> "Fqe":
+        """(line through A,B at X) / (vertical through A+B at X) in F_{p^n}; the
+        Miller line-ratio g_{A,B}(X). A vertical line (A = -B or a 2-torsion
+        tangent) has no finite A+B, so returns just the vertical value x_X - x_A."""
+        F = self.F
+        xX, yX = X
+        x1, y1 = A
+        x2, y2 = B
+        if A == B:
+            if y1.is_zero():
+                return xX - x1
+            lam = (F.embed(3) * x1 * x1) * (F.embed(2) * y1).inv()
+        elif x1 == x2:
+            return xX - x1
+        else:
+            lam = (y2 - y1) * (x2 - x1).inv()
+        x3 = lam * lam - x1 - x2
+        return (yX - y1 - lam * (xX - x1)) * (xX - x3).inv()
+
+    def _miller(self, m: int, P: FqPoint, X: FqPoint) -> "Fqe":
+        """f_{m,P}(X): the Miller function (divisor m(P) - m(O)) evaluated at X."""
+        F = self.F
+        f = F.one()
+        T = P
+        for bit in bin(m)[3:]:
+            f = f * f * self._line(T, T, X)
+            T = self.add(T, T)
+            if bit == '1':
+                f = f * self._line(T, P, X)
+                T = self.add(T, P)
+        return f
+
+    def _random_point(self) -> FqPoint:
+        while True:
+            x = self.F(tuple(random.randrange(self.F.p) for _ in range(self.n)))
+            R = self.point_from_x(x)
+            if R is not None:
+                return R
+
+    def tate_pairing(self, P: FqPoint, Q: FqPoint, m: Optional[int] = None) -> "Fqe":
+        """The reduced Tate pairing t_m(P, Q) in mu_m <= F_{p^n}^*, via Miller's
+        algorithm with an auxiliary-point divisor D_Q = (Q+S) - (S) and the final
+        exponentiation (p^n - 1)/m. Bilinear, non-degenerate, dlog-free (no scalar).
+        m defaults to #E(F_p) = pi-1 norm; requires m | p^n - 1 (i.e. n a multiple of
+        the embedding degree ord_m(p), so mu_m <= F_{p^n}). Toy scale (needs F_{p^n})."""
+        m = m or self.base.order
+        if P is None or Q is None:
+            return self.F.one()
+        q = self.F.p ** self.n
+        if (q - 1) % m != 0:
+            raise ValueError(f"mu_{m} not in F_(p^{self.n}): need n a multiple of the "
+                             f"embedding degree ord_{m}(p)")
+        exp = (q - 1) // m
+        for _ in range(32):                       # retry S on a divisor-support collision
+            S = self._random_point()
+            QS = self.add(Q, S)
+            if QS is None:                        # S = -Q: Q+S = O, no finite eval; retry
+                continue
+            a = self._miller(m, P, QS)
+            b = self._miller(m, P, S)
+            if a.is_zero() or b.is_zero():
+                continue
+            return (a * b.inv()) ** exp
+        raise RuntimeError("Tate pairing: no collision-free auxiliary point found")
+
+    def weil_pairing(self, P: FqPoint, Q: FqPoint, m: Optional[int] = None) -> "Fqe":
+        """The Weil pairing e_m(P, Q) in mu_m, as the antisymmetrised Tate pairing
+        t(P,Q)/t(Q,P). Bilinear, ALTERNATING (e(P,P)=1), non-degenerate: e(P,Q)=1
+        iff P, Q are linearly dependent in E[m]. This is the symplectic form on the
+        2-D space E[m] -- the clean basis for symplectic coordinates."""
+        return self.tate_pairing(P, Q, m) * self.tate_pairing(Q, P, m).inv()
 
 
 def _digits(v: int, p: int, n: int) -> list[int]:

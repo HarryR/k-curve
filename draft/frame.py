@@ -88,6 +88,26 @@ class Frame(Element):
             return cls(curve, None, None)
         return cls.from_vector(curve, curve.lift(P[0]), curve.lift(P[1]))
 
+    @classmethod
+    def line_frame(cls, curve: "Curve", ell: int, r: int) -> "Frame":
+        """The frame of an EIGENSPACE (not an individual point): the annihilator
+        ideal I_r = (ell, pi - r) of any ell-torsion point whose Frobenius
+        eigenvalue is r. Requires ell != p split with Frobenius eigenvalues
+        distinct mod ell (then E[ell] is free rank one over Z[omega]/ell). The
+        content scalar .s generates the degree-one prime of Z[omega] acting
+        trivially on that line; .line_eigenvalue reads the CM eigenvalue lambda_r
+        (phi = [omega] acts as [lambda_r] there) with NO eigenline discrete log.
+        Framing an individual point within the line is a separate, dlog task."""
+        return cls.from_vector(curve, Eis(ell), curve.pi - Eis(r))
+
+    def line_eigenvalue(self) -> int:
+        """For a line_frame (content ideal (s) a degree-one prime over ell =
+        N(s)): the unique lambda in F_ell with omega - lambda in (s) -- i.e.
+        phi = [omega] acts as [lambda] on that eigenline. From s = c + d*omega:
+        lambda = -c / d mod ell (polylog; d is a unit mod ell for a split prime)."""
+        ell = self.s.norm()
+        return (-self.s.a) * pow(self.s.b % ell, -1, ell) % ell
+
     # --- reading ------------------------------------------------------------
     def fold(self) -> Fold:
         return eis_canon._fold(self.word)
@@ -179,8 +199,23 @@ class Frame(Element):
         return Topograph2D(self.curve, self.vector[0])
 
     # --- prefix navigation: same tree, s fixed ------------------------------
+    # Measured CF/frame-depth law (draft/notes/50). from_vector(v) builds a canonical word
+    # of length Theta(log N(v)): typically ~0.49 log N (complex-CF Levy constant ~2.04),
+    # and at most log N / log(2+sqrt 3) + O(1) -- the inverse regulator of Q(sqrt 3) (the
+    # slowest canonical digit grows as the Pell unit eps = 2+sqrt 3; cf. notes 24, 49).
+    _LOG_EPS = 1.3169578969248166        # log(2 + sqrt 3) = regulator of Q(sqrt 3)
+
     def depth(self) -> int:
         return 0 if self.word is None else len(self.word)
+
+    @staticmethod
+    def depth_bound(norm: int) -> int:
+        """Worst-case canonical-word length for a direction of norm `norm`:
+        floor(log(norm) / log(2+sqrt 3)) + 1 (draft/notes/50). Every
+        Frame.from_vector(v) satisfies depth() <= depth_bound(N(v's primitive part)) -- the
+        O(log N) encoding bound, with constant the inverse regulator of Q(sqrt 3)."""
+        import math
+        return 1 if norm <= 1 else int(math.log(norm) / Frame._LOG_EPS) + 1
 
     def parent(self) -> "Frame":
         """Drop the last digit (same scalar). Vector s*p -> s*r (prev convergent)."""

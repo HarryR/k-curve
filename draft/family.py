@@ -31,7 +31,7 @@ from __future__ import annotations
 from typing import Optional
 
 from .eisenstein import Eis
-from .curve import Curve
+from .curve import Curve, j0_order, _sextic_nonresidue
 
 # An ascending-coefficient integer polynomial: coeffs[i] is the x^i coefficient.
 Poly = list[int]
@@ -77,9 +77,17 @@ class Family:
         return k
 
     def curve(self, u: int) -> Curve:
-        """The concrete j=0 curve at seed u (Curve re-derives pi_E from p, #E)."""
-        p = self.prime(u)
-        return Curve(p, self.b, p + 1 - self.trace(u))
+        """The concrete j=0 curve at seed u, with the SEXTIC TWIST b chosen so the
+        actual order equals r = p + 1 - trace(u). The designed b (self.b) is correct
+        at the standard seed; at other seeds the right twist is picked by matching the
+        closed-form j0_order (O(1) per twist -- no scan). Curve re-derives pi_E."""
+        p, r = self.prime(u), self.prime(u) + 1 - self.trace(u)
+        g = _sextic_nonresidue(p)
+        for i in range(6):                         # the six sextic twists b * g^i
+            b = (self.b * pow(g, i, p)) % p
+            if j0_order(p, b) == r:
+                return Curve(p, b, r)
+        raise ValueError(f"{self.name}: no sextic twist of b={self.b} has order {r} at u={u}")
 
     def pi_poly(self) -> list[Eis]:
         """The Frobenius pi_E(z) as Eis coefficients (ascending powers), a(z)+f(z)w
