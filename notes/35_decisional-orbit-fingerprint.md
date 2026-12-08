@@ -11,7 +11,7 @@
 
 The note-34 invariant coefficient, evaluated at a fixed dual point, **is the XTR trace
 representation** of the pairing value at embedding degree 12. That gives it (i) a precise
-**decisional** use — exactly separating CM orbits of public points — and (ii) genuine
+**decisional** use — exactly separating CM orbits in `G₁ = E(F_p)[ℓ]` — and (ii) genuine
 **arithmetic on the compressed quotient**: a third-order recurrence computes `S([m]P)`
 from `S(P)` alone in `O(log m)`, with no point, no pairing value, and no second pairing.
 Neither threatens a hardness assumption: every coefficient query is exactly simulable
@@ -19,7 +19,7 @@ from one public pairing.
 
 ## 1. The invariant coefficient is a relative field trace (`k=12`)
 
-Fix a nonzero `Q∈G₂`, write `t=e(P,Q)`, and set `q=p²`. Since `p` has order 12 mod `ℓ`,
+Fix `P∈G₁` and a nonzero `Q∈G₂`, write `t=e(P,Q)`, and set `q=p²`. Since `p` has order 12 mod `ℓ`,
 `p⁴` generates the order-3 subgroup of `F_ℓ^×`, so `{1,λ,λ²}={1,p⁴,p⁸}` (verified). Hence
 the invariant coefficient of note 34 is literally a Galois trace:
 
@@ -104,6 +104,11 @@ reduction). This is why ordinary curves are the standard type-3 / SXDH setting.
 `P'` independent uniform nonzero. Fingerprint equality accepts with probability `1` vs
 `3/(ℓ−1)`. The distinguishable object is the **relation between two public points** — no
 product of two hidden exponents — so this is **CM-orbit equality**, not "CM-DDH".
+
+On all of `E[ℓ]`, the trace sees only the `G₁` component. For example,
+`e(P+Q,Q)=e(P,Q)` by alternation, so `P` and `P+Q` share a trace despite
+lying in different CM orbits. `CMTrace.orbit_equal` requires both inputs in
+`G₁`, including the identity.
 
 **Oracle eliminability (no new hardness).** For every `j`,
 `(W Π_j δ_P)(Q) = (1/3) Σ_r η^{−jr} t^{λ^r}` with `t=e(P,Q)`: **one public pairing** plus

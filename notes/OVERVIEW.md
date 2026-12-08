@@ -1,6 +1,6 @@
 # Overview: the quartic lattice, the marked curve, and what survives forgetting
 
-A top-level **map** of the `draft/notes` corpus (the numbered notes are chronological;
+A top-level **map** of the `notes/` corpus (the numbered notes are chronological;
 this orients them). The headline is the **two linked objects**:
 
 > The package links exact lattice frames, polarized CM torsion, and a doubled surface
@@ -31,13 +31,12 @@ S = Z[ζ₁₂] = Z[ω][i]    — common COEFFICIENT lattice (torus.py: Z12, Fix
 
 - **Frame — the `Q(ω)` corner.** A point of `E(F_p)` lifts through the degree-1 split
   prime `π∈Z[ω]` into `Z[ω]²`; `Frame` is its faithful datum (canonical prefix-closed CF
-  **direction word** + exact **content scalar** `s`, `v=s·p`). Navigation, the `D₆` star,
-  the `O(log N)` CF tree. Notes 04, 09, 40, 50.
+  **direction word** + exact **content scalar** `s`, `v=s·p`). `Navigator` carries the
+  fold matrix and scale through a sequence of moves. Notes 04, 09, 40, 50.
 - **Gauss frame — the `Q(i)` corner.** `Z[i]` is the Gaussian **suborder** of
   `S=Z[ω,i]` (not `=Z[ω][J]`). Torus *moves* (`Z12.gauss_frame`, `i` acting as the `μ₄`
-  rotation on coordinates, 53) and surface *points* in a chosen `F_{p²}` model
-  (`GaussFrame.from_fp2`, degree-2 inert residue `Z[i]/(p)=F_{p²}`, 54). The `μ₄`/degree-2
-  analogue of the `Z[ω]` frame.
+  rotation on coordinates, 53) and extension-curve *points* in the Gaussian
+  `F_{p²}` model (`ExtensionCurve.gauss_frame` and `from_gauss_frame`, 54).
 - **`Q(√3)` — dynamics, no tree.** The Pell unit's regulator `log(2+√3)` is the torus's
   toral entropy (24). It is norm-Euclidean and Pell powering is efficient; what it lacks
   is an **equivariant section** from a finite residue field back into the order under the
@@ -107,6 +106,7 @@ and that is the defensible claim.
 |---|---|---|
 | `curve.py` | `lift`/`ev`, `scalar_ev`, `glv_lambda`, `twist`, `phi` | 11, 12 |
 | `frame.py` | `Frame` (word+scalar, `D₆` star, `depth_bound`, `line_frame`) | 04, 40, 50 |
+| `navigation.py` | `Move`, `Navigator`, exact inverse moves on a carried frame | 09 |
 | `torus.py` | `Torus`/`Z12`, `fix_order`, `gauss_coords`/`gauss_frame` | 02–08, 52, 53 |
 | `gauss.py` | `Zi`, `GaussFrame`, `address` (canonical CF), `lift_fp2` | 53, 54 |
 | `extension.py` | pairings, `frobenius`/eigenlines, `moore_determinant` | 26, 42, 44 |

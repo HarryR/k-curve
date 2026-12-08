@@ -8,7 +8,7 @@ trace 2, CM orientation pi = 3 + 4w, N(pi) = 13, Z[pi] = Z + 4 O_K. The conducto
     Z[pi] = O_4  <  O_2  <  O_K      (discriminants -48, -12, -3; class numbers 2, 1, 1)
 gives two descending 2-steps. What this note verifies (all cheap -- rational 2-torsion and
 pure arithmetic); the horizontal 7-isogeny edge itself is the next build (needs E[7] over
-F_{13^2} and Velu over a 7-eigenline kernel).
+F_{13^6} and Velu over a 7-eigenline kernel).
 
 Verified predictions (from the expert's degree-two quotient table):
   * E_0: #E = 12, trace 2, j = 0, order O_K.
@@ -110,9 +110,18 @@ def main() -> None:
     princ = any(x * x + 12 * y * y == 7 for x in range(3) for y in range(2))
     nonpr = any(3 * x * x + 4 * y * y == 7 for x in range(2) for y in range(2))
     assert not princ and nonpr                             # norm-7 ideal = nontrivial class
-    EC = ExtensionCurve(E0, 2)                              # k = ord_7(13) = 2
-    eig = EC.frobenius_eigenvalues(7)                       # core primitive (note: added to draft)
-    assert set(eig) == {4, 5}
+    EC = ExtensionCurve(E0, 6)                              # eigenvalue orders 3 and 6
+    eig = EC.frobenius_eigenvalues(7)
+    assert eig == (4, 5)
+    points = [None, *EC.torsion(7)]
+    assert len(points) == 49
+    for point in points:
+        parts = EC.eigen_components(point, 7)
+        assert EC.add(*parts) == point
+        for eigenvalue, part in zip(eig, parts):
+            assert EC.eigen_component(point, 7, eigenvalue) == part
+            if part is not None:
+                assert EC.eigenvalue_of(part, 7) == eigenvalue
     print(f"  7-edge: splits, x^2+12y^2 misses 7 but 3x^2+4y^2=7 (nontrivial class); "
           f"Frobenius eigenvalues mod 7 = {sorted(eig)} (kernel labels)")
 
@@ -125,7 +134,7 @@ def main() -> None:
 
     print("OK: F_13 volcano vertices, descending edges, orientation arithmetic and the "
           "[omega]/[2omega] transport contrast verified. NEXT BUILD: the horizontal "
-          "7-isogeny (E[7] over F_{13^2}, Velu over a 7-eigenline kernel) exchanging j=4,6 "
+          "7-isogeny (E[7] over F_{13^6}, Velu over a 7-eigenline kernel) exchanging j=4,6 "
           "-- and that both conjugate ideals reach the same vertex via different kernels.")
 
 

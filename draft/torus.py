@@ -18,6 +18,7 @@ curve module, several invariant factors can be nontrivial).
 """
 from __future__ import annotations
 
+from itertools import combinations, product
 from math import gcd
 from typing import TYPE_CHECKING, Optional
 
@@ -44,6 +45,16 @@ class Z12:
         """Embed a + b*omega in Z[omega] into Z[zeta_12] via omega = zeta^2 - 1."""
         return cls(a - b, 0, b, 0)
 
+    @classmethod
+    def from_gauss_coords(cls, g0: Zi, g1: Zi) -> "Z12":
+        """Reconstruct g0 + g1*zeta from the Gaussian basis {1, zeta}."""
+        return cls(g0.a - g1.b, g1.a, g1.b, g0.b)
+
+    @classmethod
+    def from_gauss_frame(cls, frame: GaussFrame) -> "Z12":
+        """Recover a torus element from its exact Gaussian frame."""
+        return cls.from_gauss_coords(*frame.vector)
+
     def __add__(self, o: "Z12") -> "Z12":
         return Z12(*(a + b for a, b in zip(self.c, o.c)))
 
@@ -63,6 +74,8 @@ class Z12:
         return Z12(p[0], p[1], p[2], p[3])
 
     def __pow__(self, e: int) -> "Z12":
+        if e < 0:
+            raise ValueError("negative exponents are unsupported for Z12")
         r, base = ONE12, self
         while e:
             if e & 1:
@@ -119,14 +132,19 @@ class Torus:
         """1 - U^n, whose lattice L/(.)L is the fixed-point group of U^n."""
         return ONE12 - self.U ** n
 
+    def _finite_displacement(self, n: int) -> Z12:
+        displacement = self.displacement(n)
+        if displacement == ZERO12:
+            raise ValueError("the iterate fixes the entire torus")
+        return displacement
+
     def fix_order(self, n: int) -> int:
-        """#Fix_T(U^n) = N(1 - U^n)."""
-        return self.displacement(n).norm()
+        """#Fix_T(U^n) = N(1 - U^n) when the fixed-point group is finite."""
+        return self._finite_displacement(n).norm()
 
     def fix_structure(self, n: int) -> tuple[int, ...]:
-        """Fix_T(U^n) as the nontrivial invariant factors (d_i > 1), d_i | d_{i+1},
-        product = #Fix. () means the trivial group."""
-        d = _smith_invariant_factors(self.displacement(n).mul_matrix())
+        """Nontrivial invariant factors of the finite fixed group. () means trivial."""
+        d = _smith_invariant_factors(self._finite_displacement(n).mul_matrix())
         return tuple(x for x in d if x != 1)
 
     # --- the prime-by-prime mechanism of fix_order (residue orders of U) ------
@@ -175,6 +193,8 @@ class Torus:
                               = 2 + 4*v_3(n/8)   (8 | n),
 
         the e=2 correction -- the k-curves shadow of 'Frobenius breaks at 3'."""
+        if p < 2:
+            raise ValueError("the valuation base must be at least 2")
         f = self.fix_order(n)
         k = 0
         while f % p == 0:
@@ -185,7 +205,7 @@ class Torus:
 
 # --- integer linear algebra --------------------------------------------------
 def _det4(m: Matrix) -> int:
-    """Exact determinant of a 4x4 integer matrix by Bareiss (integer-preserving)."""
+    """Exact determinant by Bareiss elimination, including minors of the 4x4 matrix."""
     a = [row[:] for row in m]
     n, prev, sign = len(a), 1, 1
     for k in range(n - 1):
@@ -203,58 +223,25 @@ def _det4(m: Matrix) -> int:
 
 
 def _smith_invariant_factors(m: Matrix) -> list[int]:
-    """Invariant factors d_1 | d_2 | ... of an integer matrix (Smith normal
-    form), as a list. Classic gcd-pivot elimination with row/column ops."""
-    a = [row[:] for row in m]
-    rows, cols = len(a), len(a[0])
+    """Smith invariant factors from the gcd of minors at each size.
+
+    The product of the first k factors is the kth determinantal divisor.
+    Enumerating minors is small and predictable for the torus's 4x4 matrix.
+    """
+    rows, cols = len(m), len(m[0])
     factors = []
-    t = 0
-    while t < min(rows, cols):
-        # find a nonzero pivot in the lower-right block
-        piv = None
-        for i in range(t, rows):
-            for j in range(t, cols):
-                if a[i][j]:
-                    piv = (i, j); break
-            if piv:
+    previous = 1
+    for rank in range(1, min(rows, cols) + 1):
+        divisor = 0
+        row_sets = combinations(range(rows), rank)
+        col_sets = combinations(range(cols), rank)
+        for row_indices, col_indices in product(row_sets, col_sets):
+            minor = [[m[i][j] for j in col_indices] for i in row_indices]
+            divisor = gcd(divisor, _det4(minor))
+            if divisor == previous:
                 break
-        if piv is None:
+        if divisor == 0:
             break
-        pi_, pj = piv
-        a[t], a[pi_] = a[pi_], a[t]
-        for r in a:
-            r[t], r[pj] = r[pj], r[t]
-        # clear the t-th row and column by repeated gcd reduction
-        done = False
-        while not done:
-            done = True
-            for i in range(t + 1, rows):              # clear column t
-                if a[i][t]:
-                    q = a[i][t] // a[t][t]
-                    for j in range(cols):
-                        a[i][j] -= q * a[t][j]
-                    if a[i][t]:
-                        a[t], a[i] = a[i], a[t]; done = False
-            for j in range(t + 1, cols):              # clear row t
-                if a[t][j]:
-                    q = a[t][j] // a[t][t]
-                    for i in range(rows):
-                        a[i][j] -= q * a[i][t]
-                    if a[t][j]:
-                        for r in a:
-                            r[t], r[j] = r[j], r[t]
-                        done = False
-        factors.append(abs(a[t][t]))
-        t += 1
-    # enforce divisibility d_1 | d_2 | ...  (reorganise via gcd/lcm)
-    factors = [f for f in factors if f != 0]
-    changed = True
-    while changed:
-        changed = False
-        for i in range(len(factors) - 1):
-            g = gcd(factors[i], factors[i + 1])
-            if g != factors[i]:
-                l = factors[i] * factors[i + 1] // g
-                factors[i], factors[i + 1] = g, l
-                changed = True
+        factors.append(divisor // previous)
+        previous = divisor
     return factors

@@ -41,7 +41,10 @@ def main() -> None:
     P = nav.point(3, 0)
     a, b = nav.coords(P)                                   # symplectic face (toy dlog): (3, 0)
     fr = nav.frame(P)                                      # field face: its CF-tree address
-    assert (a, b) == (3, 0) and fr.xy() == nav.frame(P).xy()
+    assert (a, b) == (3, 0)
+    for k in range(nav.ell):
+        point = nav.point(k, 0)
+        assert nav.EC.embed(nav.frame(point).xy()) == point
     print(f"  Lagrangian [3]G: symplectic (a,b)=({a},{b}); field frame depth={fr.depth()}")
 
     # (4) blind gap-filling: find a point independent of a given one (no dlog)

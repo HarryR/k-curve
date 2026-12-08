@@ -1,6 +1,7 @@
 # Navigation as the GL2(Z[omega]) group: three regimes, one power law
 
-> **Built** (`navigation.py`, `Move`; `AffineTopograph.move_to`/`apply`; demo green).
+> **Built** (`Move` and `Navigator` in `navigation.py`; `Frame.move_to` and
+> `Frame.apply` in `frame.py`).
 > Unifies the `D_6` star ([04_faithful-frame-resolution.md](04_faithful-frame-resolution.md))
 > with the torus unit dynamics
 > ([06_torus-subfield-decomposition.md](06_torus-subfield-decomposition.md)); regimes and the
@@ -9,8 +10,8 @@
 ## The picture
 
 All field-side navigation is one group acting on `P^1(Z[omega])`: the Bianchi group
-`GL_2(Z[omega])`. A *move* is such a matrix `M` (e.g. `AffineTopograph.relative_to`, which
-already returns the transform between two nodes' folds). Moves sort by the **normalized trace**
+`GL_2(Z[omega])`. A *move* is such a matrix `M`. For example, `Frame.relative_to`
+returns the matrix between two directions' folds. Moves sort by the **normalized trace**
 `t_hat = tr(M)^2 / det(M)` (with `det` a unit, so `t_hat = tr^2 * conj(det) in Z[omega]`):
 
 | regime | test | draft meaning |
@@ -31,8 +32,8 @@ M^j = F_j M - det(M) F_{j-1} I ,   F_0=0, F_1=1, F_{k+1} = tr*F_k - det*F_{k-1}.
 
 Hence `power(j)` is `O(log j)` (repeated squaring; the 2-term `F`-form gives the trace/signed-area
 of the result cheaply -- HYPEROPS §9.4/§10.11). *(Verified:* CH form `==` repeated squaring on 500
-random moves.*)* This is the capability the draft lacks: a **fast-forward** of `j` steps along a
-repeated path (a geodesic / periodic word) in `O(log j)` rather than folding a length-`j` word.
+random moves.*)* This fast-forwards `j` steps along a repeated path in
+`O(log j)` matrix multiplications.
 
 The deep point: the **torus unit `U=1+zeta` is a hyperbolic move** (`[[1,omega],[-omega,1]]`, det
 `-omega`), and powering it is the Pell recurrence (`06_torus-subfield-decomposition.md`). So the
@@ -53,24 +54,38 @@ polylog ceiling. Built on `_matmul`/`relative_to` (`topograph.py`) and the `D_6`
 ## As built, and the one caveat
 
 `navigation.py` defines `Move` (`trace`/`det`/`regime`, `__mul__`/`inverse`/`power(j)`,
-`fixed_slopes()` numeric and `fixed_point_quadratic()` exact); `AffineTopograph` gains
+`fixed_slopes()` numeric and `fixed_point_quadratic()` exact); `Frame` provides
 `move_to(other)` and `apply(move)`. Verified in the demo: `power(j)` = `j`-fold composition;
 the regimes on `tau`/shear/`RL`/`U=1+zeta`; `U=1+zeta` hyperbolic and powering as Pell; the
 fixed-point quadratic has discriminant `tr^2-4det` (exact) and is numerically fixed at toy size.
 
-**The caveat is the barrier phenomenon again.** Moves compose at the **frame/matrix** level, but
-`AffineTopograph` is slope-only and recomputes its fold from the canonical address, so `apply` is
-a **one-shot read-off** -- iterating `apply` does *not* compose. To walk a geodesic, compose at
-the `Move` level and apply once: `node.apply(move.power(j))` is the `O(log j)` jump `j` steps
-along it. (`fixed_slopes` is numeric and loses precision at crypto-size entries; the exact content
-is `fixed_point_quadratic`.) The frame-carrying fix is `Navigator` (below).
+`Frame.apply` reads the exact vector after one move. It canonicalizes the
+result, so repeated moves use `Navigator` to retain their matrix state.
+You can also compose at the `Move` level and apply the result once.
 
 ## Navigator: iterated navigation (moves compose)
 
-`Navigator` (`topograph.py`) carries the actual `GL_2(Z[omega])` frame, so
-`nav.apply(m).apply(m') == nav.apply(m * m')` -- unlike the slope-only `AffineTopograph`.
-`AffineTopograph.navigator()` starts one; `.node()` / `.address()` read off the slope on demand;
-`.move_to(other)` is exact at the frame level. A geodesic is `nav.apply(H.power(j))`.
+`Frame.navigator()` creates a `Navigator` from `navigation.py`. It carries
+the fold matrix and the starting lattice scale, so
+`nav.apply(m).apply(m') == nav.apply(m * m')`. Its `.address()` gives the
+projective word and `.node()` returns the exact `Frame`. An identity move or
+a move followed by its inverse returns the original exact frame.
+
+`move_to(other)` aligns fold matrices. When the target has a different
+scale, the result follows its direction with the source scale. A general
+lattice move can land outside the curve, which `Frame.xy()` detects.
+
+```python
+from draft import Curve, Move, W
+from draft.eisenstein import ONE
+
+curve = Curve.toy(79, 3)
+frame = curve.point(23, 2).frame()
+move = Move(ONE, W, -W, ONE)
+restored = frame.navigator().apply(move).apply(move.inverse()).node()
+assert restored == frame
+assert restored.xy() == (23, 2)
+```
 
 ## Complexity (the measured limits)
 

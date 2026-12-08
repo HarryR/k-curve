@@ -89,6 +89,25 @@ This is the honest point model: **one elliptic point over `F_{p²}` ↔ one surf
 point over `F_p`**, with no pairing and no additive coordinate extraction. It is
 why "one point suffices" at the base level (and odd levels below).
 
+### The base-level point API
+
+`Curve.quarter_turn_twist(d)` constructs `E': y² = x³ + b d³` over the
+standard quadratic field. The optional `d` is a nonsquare given as two
+coefficients in that field's basis. For `p=79`, `d=(4,1)` means `4+I` and
+gives `b d³=77+62I`. If omitted, the library chooses a reproducible nonsquare.
+
+The splitting field uses a generator `u` with `u²=d`, so the chosen
+quadratic basis has an explicit embedding. `to_kernel` divides the point
+coordinates by `u²` and `u³`, and `from_kernel` multiplies them back and
+descends to the quadratic field. `to_fixed_pair` appends Frobenius to the
+kernel point, and `from_fixed_pair` checks and inverts that map. The
+identity corresponds to `(None, None)`.
+
+In the Gaussian model, the same twist point also round-trips through
+`gauss_frame` and `from_gauss_frame`. The runnable example checks the
+geometric round trips, addition, point count, and invariant factors.
+[Reproducible example](29_code/quarter_turn.py)
+
 ## The tower, organized by `n mod 4` (reviewer)
 
 `(Jπ)^n = J^n π^n` with `J⁴ = 1`, `J² = −1`, so the fixed-point *source* — order

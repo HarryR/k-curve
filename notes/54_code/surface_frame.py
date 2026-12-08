@@ -16,7 +16,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))))
-from draft.gauss import Zi, GaussFrame, lift_fp2, UNITS      # noqa: E402
+from draft import Curve                                    # noqa: E402
+from draft.gauss import Zi, lift_fp2, UNITS                   # noqa: E402
 
 
 # F_{p^2} = Z[i]/(p), p = 3 mod 4: elements are Zi with coords in [0, p).
@@ -33,6 +34,10 @@ def main() -> None:
     p = 79
     assert p % 4 == 3                                        # p inert => Z[i]/(p) = F_{p^2}
     q = p * p
+    ec = Curve.toy(p, 3).over(2)
+    i = ec.F([0, 1])
+    assert i * i == -ec.F.one()
+    assert i ** p == -i
 
     # (1) xi_i round-trip over all of F_{p^2}, and mu_4-equivariance xi_i(u*x)=u*xi_i(x).
     random.seed(0)
@@ -57,20 +62,24 @@ def main() -> None:
         if rhs in sqrt:
             pts.append((x, sqrt[rhs]))
         xi += 1
-    assert pts
+    assert len(pts) == 40
+    assert any(x.b or y.b for x, y in pts)
+    assert ec.from_gauss_frame(ec.gauss_frame(None)) is None
 
     depths = []
     for (x, y) in pts:
-        fr = GaussFrame.from_fp2(x, y, p)
-        v0, v1 = fr.vector                                   # faithful: v = s * p(W)
-        assert fred(v0, p) == x and fred(v1, p) == y         # round-trip through the frame
+        point = (ec.F([x.a, x.b]), ec.F([y.a, y.b]))
+        fr = ec.gauss_frame(point)
+        assert fr.vector == (lift_fp2(x, p), lift_fp2(y, p))
+        assert fr.to_fp2(p) == (x, y)
+        assert ec.from_gauss_frame(fr) == point
         depths.append(fr.depth())
 
     bound = int(math.log(q) / 1.3169578969248166) + 1        # inverse regulator of Q(sqrt3)
     assert max(depths) <= bound
     print(f"F_{{{p}^2}} = Z[i]/({p}) (inert, p=3 mod4): xi_i round-trip + mu_4-equivariance OK")
     print(f"framed {len(pts)} curve points; depth {min(depths)}..{max(depths)} <= bound {bound}")
-    print("surface (Res E') point -> Z[i] frame: the degree-2-residue analogue of frame.py")
+    print("extension-curve points round-trip through Gaussian frames, including the identity")
 
 
 if __name__ == "__main__":

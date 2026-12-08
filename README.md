@@ -1,160 +1,96 @@
-# `kcurve/` — one $j=0$ curve point, in three dlog-free encodings
+# k-curves
 
-A small object-oriented interface for $j=0$ CM elliptic curves
-($y^2 = x^3 + b$ over $\mathbb F_p$, $p \equiv 1 \pmod 3$, $\mathrm{End}(E) = \mathbb Z[\omega]$).
+k-curves is a Python research project on elliptic curves with complex
+multiplication (CM). It studies curves of the form $y^2 = x^3 + b$ ($j = 0$)
+over prime fields $\mathbb F_p$ with $p \equiv 1 \pmod 3$. The code in
+[`draft/`](draft/) uses Eisenstein integers $\mathbb Z[\omega]$ to represent
+points, compute curve and twist orders, and connect these calculations to
+fixed points on a cyclotomic torus.
 
-The one invariant that governs everything here: **no discrete log, no scalar, no
-group position anywhere.** Every representation encodes a point by its
-*coordinates*, lifted into the field side $\mathbb F_p \cong \mathbb Z[\omega]/(\pi_E)$.
-Conversions go through the coordinates, never through an index. The field side
-(radial: norms, shells, characters) is representable; the scalar/position side
-(angular: the discrete log) is deliberately excluded — that exclusion is the point.
+A recurring question is **what can you still compute when a representation
+forgets information?** A continued-fraction direction and its exact lattice
+scale together recover a lifted point. An $x$-coordinate identifies the pair
+$\{P,-P\}$. A CM-orbit trace supports multiplication by a known scalar, and
+computing the trace of a sum also needs the inputs' relative orientation.
+Recovering an unknown scalar $m$ from $P = [m]G$ remains a discrete-log problem.
 
-## The point representations
+## Start with the notes
 
-Each wraps the same point and converts to the others, dlog-free.
+Read the [research overview](notes/OVERVIEW.md) for the connections between
+lattice frames, CM torsion, pairings, and the rank-4 torus. The
+[chronological notes index](notes/README.md) links the proofs, experiments,
+and open questions to the relevant code.
 
-| Representation | Encodes the point as | Native operations |
-|---|---|---|
-| `Coordinate` | the lift $(\xi x, \xi y)$ of the coordinates into $\mathbb Z[\omega]$ | `glv` (limb rotation $\xi(\beta x)=\omega\cdot\xi x$), `negate`, `chi(m)` |
-| `Net` | the point's own elliptic net $W_k$ (algebraic $\sigma$) | `W(k)`, `point_multiple(k)`, `endomorphism(a,c)=[a+c\omega]$, `eisenstein_divide` |
-| `AffineTopograph` | the lift placed in the Eisenstein **CF slope tree** (on $(\pi_E)$) | `parent`/`child`/`address`, `shell`, `fold_matrix`/`relative_to`, `frame`, `glv`, `negate` |
-| `Topograph2D` | the $x$-only $\pi_E$-descent node | `parent`, `shell`, `fan`/`siblings` ($\mu_6$), `lca`/`join_path`, `to_point(y)` |
-| `Frame` | the **faithful frame** one step up: canonical direction word $W$ + exact scalar $s$, $v=s\,p(W)$ | `vector`/`matrix`/`coeffs` (8 ints, $\det=s$), `parent`/`child` (prefix), $D_6$ star `tau`/`sigma1..3`/`neg`, `glv`, `negate` |
+| If you're interested in | Start here |
+| --- | --- |
+| How a continued-fraction address and lattice scale recover a point | [01 · Canonical addressing proof](notes/01_canonical-cf-proof.md) and [04 · Faithful frames](notes/04_faithful-frame-resolution.md) |
+| How curve point counts connect to torus fixed points and sextic twists | [03 · Torus connections](notes/03_torus-connections-answers.md) and [25 · Explicit CM character](notes/25_grossencharacter-explicit.md) |
+| How a quadratic twist gives quarter-turn fixed pairs | [29 · The quarter-turn twist](notes/29_quarter-turn-twist-is-the-coupling.md) |
+| How Gaussian frames encode quadratic-extension points | [54 · Gaussian frames over the quadratic field](notes/54_surface-gaussian-frame-over-fp2.md) |
+| How pairings and Frobenius describe the torsion module | [27 · Symplectic navigator](notes/27_symplectic-navigator.md) and [44 · Frobenius eigenlines](notes/44_f13-isogeny-volcano.md#core-promotion-this-note) |
+| What survives CM-orbit compression | [37 · XTR trace ladder](notes/37_cm-quotient-ladder-is-xtr.md) and [55 · Aligned trace product](notes/55_aligned-trace-product.md) |
 
-**How the edges work.** `Coordinate`, `AffineTopograph`, `Topograph2D`, and `Frame` all hold
-the same Eisenstein lift $\xi$ (`Frame.vector == slope == limbs`), so they convert
-**natively** — no round-trip through $\mathbb F_p$. `Topograph2D` is the **forgetful** x-only
-projection (the $\pm P$ class); reach it via `.topograph2d()` and exit it via `.to_point(y)`.
-`Frame` is the **faithful** structure one step up from the projective slope: it keeps the
-exact scalar the slope's address drops, so $(W,s)$ is a rooted-forest coordinate (one
-direction tree per scalar; prefix moves fix $s$, the $D_6$ star twists it by a unit). See
-[notes/04_faithful-frame-resolution.md](notes/04_faithful-frame-resolution.md). `Net` is the one
-field-mediated node (its $W_k\in\mathbb F_p$), so its edges evaluate the point via `xy()`.
+## What the code does
 
-Shared CM symmetries that need no scalar: `glv` ($\varphi = [\omega]$, $(x,y)\mapsto(\beta x,y)$)
-and `negate` ($(x,y)\mapsto(x,-y)$).
+| Area | Entry points | What you can do |
+| --- | --- | --- |
+| Points and lattice navigation | [`Coordinate`](draft/coordinate.py), [`Net`](draft/net.py), [`Frame`](draft/frame.py), [`Topograph2D`](draft/topograph.py) | Lift coordinates into Eisenstein integers, evaluate elliptic nets, navigate exact frames, or work with the $x$-only descent tree. |
+| Curves, extensions, and twists | [`Curve` and `Twist`](draft/curve.py), [`ExtensionCurve`](draft/extension.py), [`Family`](draft/family.py) | Compute orders and group structure, embed and recover base-field points, realize sextic twists and torsion points, and explore the BN254 and BLS12-381 parameter families. |
+| Cyclotomic torus and Gaussian frames | [`Torus` and `Z12`](draft/torus.py), [`GaussFrame`](draft/gauss.py), [`QuarterTurnTwist`](draft/quarter_turn.py) | Compute torus fixed-point groups, round-trip Gaussian frames, and convert between quadratic-twist points and quarter-turn fixed pairs. |
+| Torsion, pairings, and orbit arithmetic | [`ExtensionCurve`](draft/extension.py), [`TorsionNavigator`](draft/symplectic.py), [`CMTrace`](draft/cmtrace.py) | Solve the Frobenius quadratic modulo a prime and split torsion points when it has two distinct roots. Evaluate Weil and Tate pairings, or use the XTR trace ladder on $G_1$. All three oriented Fourier modes recover the pairing value. The navigator's torsion-coordinate decoder uses a toy-scale discrete-log table. |
 
-**Navigation** (`navigation.py`). The moves between slope nodes form the Bianchi group
-$\mathrm{GL}_2(\mathbb Z[\omega])$. A `Move` (`AffineTopograph.move_to(other)`) classifies by the
-normalized trace $\hat t = \mathrm{tr}^2/\det$ into **elliptic** (the $D_6$ star), **parabolic**
-(CF digits) and **hyperbolic** (geodesics — where the torus unit $1+\zeta$ lives), and powers by
-Cayley–Hamilton in $O(\log j)$: `node.apply(move.power(j))` fast-forwards $j$ steps along a
-geodesic, dlog-free. See [notes/09_navigation-group.md](notes/09_navigation-group.md).
+`Frame` stores the continued-fraction word and the exact lattice scale.
+`point.frame().navigator()` keeps that scale and carries the matrix needed to
+compose moves. Applying a move and its inverse recovers the original frame.
+`.xy()` checks that the resulting lattice vector evaluates to a point on the curve.
+[`Move` and `Navigator`](draft/navigation.py) · [`Frame`](draft/frame.py)
+
+The same norm calculation links the curve and torus. If $\pi$ is the curve's
+Frobenius, then $\#E(\mathbb F_{p^n}) = N(1-\pi^n)$ in $\mathbb Z[\omega]$.
+The norm in $\mathbb Z[\zeta_{12}]$ gives the square of that count, and the
+torus returned by `Curve.torus()` has a fixed-point group isomorphic to two
+copies of $E(\mathbb F_{p^n})$ for the $n$th iterate.
+`fix_order(n)` returns the exact count of a finite fixed group, and
+`fix_structure(n)` returns its nontrivial Smith invariant factors.
+
+## Try it
+
+From the repository root, install the dependencies in your Python environment.
+
+```sh
+python3 -m pip install mpmath sympy
+```
+
+Then run this example with Python 3.
 
 ```python
 from draft import Curve
-E = Curve.named("secp256k1")
-P = E.generator()
-P.net().xy() == P.xy() == P.topograph().xy()   # True, dlog-free
-P.glv().xy()                                   # (beta x, y), same in every rep
+
+curve = Curve.named("secp256k1")
+point = curve.generator()
+
+assert point.net().xy() == point.frame().xy() == point.xy()
+assert curve.torus().fix_order(2) == curve.order_over(2) ** 2
+
+extension = curve.over(2)
+extended_point = extension.embed(point.xy())
+assert extension.from_gauss_frame(extension.gauss_frame(extended_point)) == extended_point
+assert extension.to_base(extended_point) == point.xy()
+
+ell = curve.order
+assert extension.frobenius_eigenvalues(ell) == (1, curve.p % ell)
+assert extension.eigen_components(extended_point, ell) == (extended_point, None)
 ```
 
-## The `Curve` context
+For $p\equiv3\pmod4$, quadratic extensions default to $\mathbb F_p[I]/(I^2+1)$
+with the basis $(1,I)$, so the tuple `(0, 1)` represents the chosen square root
+of $-1$. Coefficient tuples from a different modulus require a basis conversion
+before use in this model. [Gaussian field model](notes/54_surface-gaussian-frame-over-fp2.md#field-models-and-api-scope)
 
-`Curve(p, b, order)` derives the canonical Frobenius $\pi_E = a + f\omega$ from the
-trace ($4p = t^2 + 3f^2$). It owns the lift/eval (`lift`, `ev`, `lift_carry`), the
-forward group law (`add`, `mul`, `phi`), the field zero-test (`is_field_zero`),
-closed-form small endomorphisms (`tau`/`rho`/`sigma` $= [1-\omega]/[2-\omega]/[3-\omega]$),
-and the power-residue characters `chi(e, m)` ($m = 2,3,6$).
+The self-test exercises point conversions, lattice navigation, extension
+arithmetic, torsion projections, twists, torus fixed points, and GLV reduction
+of known scalars.
 
-## Fixed-point counting over extensions (no scan, no dlog)
-
-Points over $\mathbb F_{p^n}$ are $\ker(1 - \pi_E^n)$, so counting is "power $\pi$,
-subtract from $1$, take the norm" — all in $\mathbb Z[\omega]$ at the $\pi$ level,
-cheap at any curve size, never touching a coordinate.
-
-| Method | Returns |
-|---|---|
-| `Curve.order_over(n)` | $\#E(\mathbb F_{p^n}) = N(1 - \pi_E^n)$ |
-| `Curve.group_structure(n)` | the abelian group as invariant factors $(d_1, d_2)$, $d_1 \mid d_2$, $d_1 d_2 = \#E$ (Lenstra/Smith; $d_1 = \gcd$ of $1-\pi^n$). Cyclic iff $d_1 = 1$. |
-| `Curve.twists()` | the six sextic twists as `Twist(curve, u)`, $u \in \mu_6$ |
-
-A `Twist` carries the Frobenius $u\pi_E$ (norm still $p$), with `order`,
-`order_over(n)`, `group_structure(n)`. It is the **Frobenius-level** twist — the
-arithmetic (counts, structure), not a constructed Weierstrass equation. The six
-twists have $6/\gcd(n,6)$ distinct orders over $\mathbb F_{p^n}$: the $\mu_6$ twist
-phase advanced by the extension degree.
-
-`Twist.common(other, n)` gives the points fixed by **both** twists over
-$\mathbb F_{p^n}$ — $\ker(1-u^n\pi^n)\cap\ker(u^n-v^n) = N(\gcd(1-u^n\pi^n,\,u^n-v^n))$
-in $\mathbb Z[\omega]$ (their shared torsion; 1 for adjacent phases, 3 or 4 for
-$120^\circ/180^\circ$ when the congruence holds). The twist units are the *same*
-$\mu_6$ as `Topograph2D.fan()`: `twists()[k]` and `fan()[k]` share the unit
-`UNITS[k]` — the Frobenius-side and point-side faces of one group action.
-
-## The rank-4 sibling: `Torus`
-
-`torus.py` holds the cyclotomic 4-torus $T = (\mathbb Z[\zeta_{12}] \otimes \mathbb R)/\mathbb Z[\zeta_{12}]$,
-a standalone parallel of the curve that counts fixed points by the **same law**.
-$\mathbb Z[\zeta_{12}] = \mathbb Z[\omega]\cdot\mathbb Z[i]$ ($12 = \mathrm{lcm}(4,6)$) is
-the rank-4 home where the hexagonal ($\mu_6$) and square ($\mu_4$) symmetries sit
-together inside $\mu_{12}$. The automorphism is $U = 1 + \zeta$:
-
-```python
-from draft import Torus
-T = Torus()
-T.fix_order(n)       # #Fix(U^n) = N(1 - U^n)      -- the SAME (1 - map^n).norm()
-T.fix_structure(n)   # Smith normal form (rank 4; several factors may be nontrivial)
-```
-
-`Curve.order_over(n)` (rank 2) and `Torus.fix_order(n)` (rank 4) are the same
-construction in two lattices, and `Curve.torus()` ties them: it returns the torus
-with `U = π_E` (embedded via Z[ω] ⊂ Z[ζ₁₂]), whose fixed-point group is the curve's
-point group *doubled* — `fix_order(n) = (#E(F_{pⁿ}))²`, the [Q(ζ₁₂):Q(ω)] = 2
-norm-tower made into a graph edge.
-
-## Realizing coordinates over F_{p^n} (the transfer made concrete)
-
-`extension.py` pushes the counting through to actual points, but never by scanning
-(the order is the theorem, not a count):
-
-| Method | Returns | Cost |
-|---|---|---|
-| `Curve.over(n)` → `ExtensionCurve` | the same $y^2=x^3+b$ over $\mathbb F_{p^n}$ | — |
-| `.embed(P)` | a base point's image $E(\mathbb F_p)\hookrightarrow E(\mathbb F_{p^n})$ | O(1) |
-| `.point_from_x(x)` | one point from an abscissa (one Tonelli sqrt) | O(log q) |
-| `.rational_torsion_x_count(m)` | how many of $E[m]$'s abscissae are $\mathbb F_{p^n}$-rational, via $\gcd(\psi_m, X^{p^n}-X)$ in $\mathbb F_p[X]$ | scalable |
-| `.torsion(m)` | the actual $E[m]$ points as coordinates (roots of $\psi_m$ over $\mathbb F_q$) | scalable in log q (bounded by $m$, $n$) |
-| `division_polynomial(curve, m)` | the $\mathbb F_p$ polynomial $\psi_m$ whose roots are $E[m]$ abscissae | scalable |
-
-This closes the loop: `group_structure(n)` predicts *which* torsion is rational (full
-$E[m]$ iff $m \mid d_1(n)$); `rational_torsion_x_count` confirms it in $\mathbb F_p[X]$;
-`torsion(m)` realizes the coordinates. All of it is poly-time in $\log q$ and runs at
-cryptographic $p$ (SEA-style), bounded by the torsion index $m$ and extension degree
-$n$, not by $q$ — no scan anywhere.
-
-## Closed-form order (sextic character)
-
-`j0_order(p, b)` gives $\#E(\mathbb F_p)$ for $y^2=x^3+b$ directly, via the
-Ireland–Rosen sextic-residue formula $\#E = p+1+\mathrm{Tr}(\bar\chi\,\pi)$ with
-$\chi=(4b/\pi)_6$ and $\pi$ primary (`eisenstein_prime(p)`). One modular sqrt + one
-modexp — full cryptographic size. `Curve.j0(p, b)` builds a curve with it;
-`Curve.toy(p, b)` keeps the $O(p)$ brute count as an independent cross-check. This
-is what makes `Twist.weierstrass()` resolve all six twists to concrete $b'$ curves
-at scale.
-
-## The `Family` layer
-
-`Family` is the generative layer above a single `Curve`: the polynomial
-parameterization $p(z), t(z), r(z)$ of a pairing/CM family and its
-$\mathbb Z[\omega][z]$ Frobenius factorization. Predefined: `BN254`, `BLS12_381`
-(with `embedding_degree`, `pi_poly`, canonical `SEEDS`). See `family.py` for
-references (BN SAC 2005, BLS SCN 2002, IACR ePrint 2026/2831 for the tower side).
-
-## Running the self-test
-
-```
+```sh
 python3 -m draft.demo
 ```
-
-Exercises round-trips, every-rep-to-every-rep conversions, the CM symmetries, the
-$\mathbb Z[\omega]$-endomorphism action, the norm rings / $\mu_6$ fan / base-$\pi$
-carry, the extension counting + twists, and the torus table — with **no scalar and
-no dlog anywhere**.
-
-## Notes
-
-Mathematical supporting documentation for these modules lives in
-[`notes/`](notes/) — currently the proof and write-up behind the canonical
-Eisenstein CF (`eis_canon.py` / `AffineTopograph`).

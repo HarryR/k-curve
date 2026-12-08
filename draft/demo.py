@@ -7,8 +7,9 @@ import math
 import random
 from math import isqrt
 
-from draft import (Curve, Coordinate, Net, AffineTopograph, Topograph2D,
-                   Torus, Move, Eis, W, j0_order)
+from draft import (Curve, Coordinate, Net, Frame, Topograph2D,
+                   GaussFrame, Torus, Z12, Zi, Move, Eis, W, j0_order)
+from draft import eis_canon
 from draft import topograph as _topo
 from draft.topograph import is_admissible_digit, descent_walk
 from draft.eisenstein import UNITS
@@ -21,7 +22,7 @@ def check(label, cond):
 
 
 def reps(E, P):
-    return Coordinate.from_xy(E, P), Net.from_xy(E, P), AffineTopograph.from_xy(E, P)
+    return Coordinate.from_xy(E, P), Net.from_xy(E, P), Frame.from_xy(E, P)
 
 
 def exercise(E, pts, name):
@@ -39,20 +40,20 @@ def exercise(E, pts, name):
         for src in (c, n, t):
             if not (src.coordinate().xy() == P
                     and src.net().xy() == P
-                    and src.topograph().xy() == P):
+                    and src.frame().xy() == P):
                 ok = False
     check("every rep -> every rep preserves xy (no scalar)", ok)
 
-    # (2b) GAP 1: the lift reps share xi, so Coordinate<->AffineTopograph<->Topograph2D
+    # (2b) GAP 1: the lift reps share xi, so Coordinate<->Frame<->Topograph2D
     # convert NATIVELY (pass the lift; no ev-to-F_p + re-lift round-trip).
     # GAP 2: Topograph2D is the forgetful x-only projection; to_point(y) is the exit.
     ok = True
     for P in pts:
         c = Coordinate.from_xy(E, P)
-        if c.topograph().slope != c.limbs: ok = False                 # native identity
-        if c.topograph().coordinate().limbs != c.limbs: ok = False    # round-trips natively
+        if c.frame().vector != c.limbs: ok = False                 # native identity
+        if c.frame().coordinate().limbs != c.limbs: ok = False    # round-trips natively
         if c.topograph2d().v != c.limbs[0]: ok = False                # x-node shares xi(x)
-        if c.topograph().topograph2d().x() != P[0]: ok = False        # uniform edge
+        if c.frame().topograph2d().x() != P[0]: ok = False        # uniform edge
         if c.topograph2d().to_point(P[1]).xy() != P: ok = False       # forget y, then restore
     check("GAP1 native lift conversions (no field round-trip) + GAP2 forget/restore", ok)
 
@@ -81,24 +82,24 @@ def exercise(E, pts, name):
     # (6) the CF tree is now CANONICAL (prefix-closed): EVERY prefix of a node's
     # word is the canonical word of its convergent, and parent drops exactly a digit
     for P in pts[:6]:
-        t = AffineTopograph.from_xy(E, P)
+        t = Frame.from_xy(E, P)
         w = t.address()
         M = _topo._fold(w)                                   # slope recovered projectively
         proj_ok = M[0][0] * t.slope[1] == M[1][0] * t.slope[0]
-        prefix_ok = all(t._node_from_word(w[:j]).address() == w[:j] for j in range(len(w) + 1))
+        prefix_ok = all(eis_canon.is_canonical(w[:j]) for j in range(len(w) + 1))
         par = t.parent()
-        back_ok = (par.address() == w[:-1] and par.child(w[-1]).address() == w) if w else True
+        back_ok = (par.address() == w[:-1] and par.child(w[-1]) == t) if w else True
         check(f"canonical CF depth={len(w)}: every prefix canonical, parent/child exact",
               proj_ok and prefix_ok and back_ok)
 
     # (7) walk to root strictly shortens the CF word
-    t = AffineTopograph.from_xy(E, pts[0])
+    t = Frame.from_xy(E, pts[0])
     chain = t.walk_to_root()
     check("walk_to_root: CF length decreases to 0 (the root)",
           [c.depth() for c in chain] == list(range(t.depth(), -1, -1)))
 
     # (8) frame / relative: the GL_2(Z[omega]) Bianchi structure on slopes
-    a4, b4 = AffineTopograph.from_xy(E, pts[0]), AffineTopograph.from_xy(E, pts[1])
+    a4, b4 = Frame.from_xy(E, pts[0]), Frame.from_xy(E, pts[1])
     T = a4.relative_to(b4)
     check("fold_matrix(u) . relative(u,v) == fold_matrix(v)",
           _topo._matmul(a4.fold_matrix(), T) == b4.fold_matrix())
@@ -112,15 +113,15 @@ def exercise_frame(E, pts, name):
     # (1) faithful: the exact vector and the point are recovered (nothing forgotten)
     ok = True
     for P in pts:
-        fr = AffineTopograph.from_xy(E, P).frame()
-        if fr.vector != AffineTopograph.from_xy(E, P).slope or fr.xy() != P:
+        fr = Frame.from_xy(E, P)
+        if fr.vector != Coordinate.from_xy(E, P).limbs or fr.xy() != P:
             ok = False
     check("frame is faithful: .vector and .xy() recover the point", ok)
 
     # (2) the 8-integer determinant-s frame: first column v, det = s (content)
     ok = True
     for P in pts:
-        fr = AffineTopograph.from_xy(E, P).frame()
+        fr = Frame.from_xy(E, P)
         A, Bc, C, D = fr.matrix()
         if (A, C) != fr.vector or A * D - Bc * C != fr.s or len(fr.coeffs) != 8:
             ok = False
@@ -129,7 +130,7 @@ def exercise_frame(E, pts, name):
     # (3) D_6 star laws: tau^6 = id, tau^3 = neg (s -> -s), sigma relations
     ok = True
     for P in pts[:8]:
-        fr = AffineTopograph.from_xy(E, P).frame()
+        fr = Frame.from_xy(E, P)
         if fr.tau().tau().tau().tau().tau().tau() != fr: ok = False
         if fr.tau().tau().tau() != fr.neg(): ok = False
         if fr.sigma1().sigma1() != fr: ok = False
@@ -140,7 +141,7 @@ def exercise_frame(E, pts, name):
     # (4) prefix navigation keeps the scalar fixed; parent/child round-trip
     ok = True
     for P in pts:
-        fr = AffineTopograph.from_xy(E, P).frame()
+        fr = Frame.from_xy(E, P)
         if fr.word:
             par = fr.parent()
             if par.s != fr.s or par.child(fr.word[-1]) != fr: ok = False
@@ -148,16 +149,14 @@ def exercise_frame(E, pts, name):
 
     # (5) is_primitive iff the scalar is a unit; and to/from frame round-trips xy
     from draft.eisenstein import UNITS
-    ok = all(AffineTopograph.from_xy(E, P).frame().is_primitive()
-             == (AffineTopograph.from_xy(E, P).frame().s in UNITS) for P in pts)
+    ok = all(Frame.from_xy(E, P).is_primitive()
+             == (Frame.from_xy(E, P).s in UNITS) for P in pts)
     check("is_primitive() <=> scalar a unit", ok)
-    ok = all(E.point(*P).frame().topograph().xy() == P for P in pts)
-    check("frame -> topograph (and back) recovers the point", ok)
 
     # (6) curve CM interop: frame glv/negate agree with the slope reps
-    ok = all(AffineTopograph.from_xy(E, P).frame().glv().xy()
+    ok = all(Frame.from_xy(E, P).glv().xy()
              == ((E.beta * P[0]) % E.p, P[1]) for P in pts)
-    ok = ok and all(AffineTopograph.from_xy(E, P).frame().negate().xy()
+    ok = ok and all(Frame.from_xy(E, P).negate().xy()
                     == (P[0], (-P[1]) % E.p) for P in pts)
     check("frame glv/negate match the curve CM action", ok)
 
@@ -170,7 +169,7 @@ def exercise_frame(E, pts, name):
         f = Coordinate.from_xy(E, P).frame()
         if f.vector != Coordinate.from_xy(E, P).limbs: ok = False   # native, no round-trip
         if not (f.coordinate().xy() == P and f.net().xy() == P
-                and f.topograph().xy() == P): ok = False
+                and f.xy() == P): ok = False
     check("Frame first-class: every rep <-> frame preserves the point", ok)
 
     # (8) evaluate: the one-way bridge to a shifted quotient (alpha = pi_E - 1).
@@ -190,7 +189,7 @@ def exercise_navigation(E, pts, name):
     """Navigation as the GL_2(Z[omega]) group: moves between slope nodes, the three
     trace regimes, and the Cayley-Hamilton O(log j) fast-forward."""
     print(f"=== {name}: navigation group (GL_2(Z[omega]) moves) ===")
-    nodes = [AffineTopograph.from_xy(E, P) for P in pts]
+    nodes = [Frame.from_xy(E, P) for P in pts]
 
     # (1) move_to / apply round-trip (projective: address level)
     ok = all(a.apply(a.move_to(b)).address() == b.address()
@@ -258,6 +257,20 @@ def exercise_navigation(E, pts, name):
     check("Navigator geodesic: step-by-step == power(j) fast-forward (frame-exact)", ok)
     check("Navigator move_to/apply round-trip (node address)",
           nav.apply(nav.move_to(b.navigator())).node().address() == b.address())
+    ok = True
+    inverse = Hn.inverse()
+    for P, f in zip(pts, nodes):
+        restored = f.navigator().apply(Hn).apply(inverse).node()
+        ok = ok and f.apply(Move.identity()) == f and restored == f and restored.xy() == P
+    check("Navigator preserves the exact lift through identity and inverse moves", ok)
+    outside = Frame.from_vector(E, Eis(1), Eis(0))
+    try:
+        outside.xy()
+    except ValueError:
+        rejects_off_curve = True
+    else:
+        rejects_off_curve = False
+    check("Frame.xy rejects an off-curve lattice vector", rejects_off_curve)
 
 
 def exercise_norm_rings(E, pts, name):
@@ -266,7 +279,7 @@ def exercise_norm_rings(E, pts, name):
     # (1) mu_6 / GLV rotates WITHIN a norm ring: N(xi x) is preserved by phi
     ok = True
     for P in pts:
-        t = AffineTopograph.from_xy(E, P)
+        t = Frame.from_xy(E, P)
         orbit = [t, t.glv(), t.glv().glv(), t.negate()]
         if len({n.shell() for n in orbit}) != 1:
             ok = False
@@ -320,7 +333,7 @@ def exercise_endomorphism(E, pts, name):
     check("eisenstein_divide then endomorphism returns the point", ok)
 
     # applied from another rep via .net(), then back -- stays consistent
-    ok = (AffineTopograph.from_xy(E, pts[0]).net().endomorphism(2, 1).topograph().xy()
+    ok = (Frame.from_xy(E, pts[0]).net().endomorphism(2, 1).frame().xy()
           == ref(2, 1, pts[0]))
     check("Z[omega] action via .net() round-trips back to the rep", ok)
 
@@ -468,12 +481,21 @@ def exercise_extension(E, name):
     eP = EC.embed(bp)
     check("base point embeds onto E(F_p^2) and [#E] P = O (Lagrange)",
           EC.is_on(eP) and EC.mul(o, eP) is None)
+    check("base point and identity survive embedding and lowering",
+          EC.to_base(eP) == bp and EC.to_base(EC.embed(None)) is None)
 
     # (3) a point realized from a fresh abscissa (x not in F_p) lives on the curve
     # and is annihilated by #E -- try a few x until x^3+b is a square (~half are)
     P = next((q for a in range(7) for q in [EC.point_from_x(EC.F([a, 1]))] if q), None)
     check("point_from_x gives a genuine E(F_p^2) point (x not in F_p) with [#E] P = O",
           P is not None and not P[0].c[1:] == (0,) and EC.is_on(P) and EC.mul(o, P) is None)
+    try:
+        EC.to_base(P)
+    except ValueError:
+        rejects_nonrational = True
+    else:
+        rejects_nonrational = False
+    check("lowering rejects points outside the base field", rejects_nonrational)
 
     # (4) the twist's concrete Weierstrass form matches its Frobenius-level order
     ok = all(tw.weierstrass().order == tw.order for tw in E.twists())
@@ -516,9 +538,16 @@ def exercise_torus():
     check("product of invariant factors == N(1-U^n)", ok)
 
     # (4) Phi_12 reduction is correct: zeta^12 = 1, zeta^6 = -1
-    z = ONE12.__class__(0, 1, 0, 0)
+    z = Z12(0, 1, 0, 0)
     check("zeta^12 = 1 and zeta^6 = -1 in Z[zeta_12]",
           z ** 12 == ONE12 and (z ** 6).c == (-1, 0, 0, 0))
+    values = (Z12(), z, T.U, Z12(-7, 11, -15, 19), T.U ** 12)
+    check("Z12 round-trips through Gaussian coordinates and exact frames",
+          all(Z12.from_gauss_coords(*u.gauss_coords()) == Z12.from_gauss_frame(u.gauss_frame()) == u
+              for u in values))
+    x, y = Zi(78, 76), Zi(77, 75)
+    check("Gaussian frame recovers both residue coordinates",
+          GaussFrame.from_fp2(x, y, 79).to_fp2(79) == (x, y))
 
     # (5) the prime-by-prime mechanism: p | fix_order(n) iff a residue order of U
     # divides n. U = 1+zeta is a primitive root of F_9 at the ramified prime 3.
@@ -662,9 +691,9 @@ if __name__ == "__main__":
               (r * _W) % alpha == Eis(*Eg.glv_reduce((lam * k) % n)) % alpha)
         # the SAME Move connects a point's frame-node and the scalar's frame-node
         pf = Eg.point(*P).frame()
-        mv = pf.topograph().move_to(sf.topograph())
+        mv = pf.move_to(sf)
         check("one GL_2(Z[omega]) Move takes the point-node to the scalar-node (shared space)",
-              pf.topograph().apply(mv).address() == sf.topograph().address())
+              pf.apply(mv).address() == sf.address())
         # LOWERING: scalar_ev inverts scalar_frame, and lift-act-lower realises the
         # scalar's own affine arithmetic (shift / CM rotation / dilation) through the frame
         check("lower o lift: scalar_ev(r) == k mod #E (round-trip)", Eg.scalar_ev(r) == k)
@@ -691,6 +720,12 @@ if __name__ == "__main__":
     EC2 = E.over(2); T3 = EC2.torsion(3)
     check("E[3] realized over F_p^2 (256-bit): 8 points, each on curve, [3]P = O",
           len(T3) == 8 and all(EC2.is_on(P) and EC2.mul(3, P) is None for P in T3))
+    check("solve the Frobenius quadratic and project the 256-bit subgroup generator",
+          EC2.frobenius_eigenvalues(E.order) == (1, E.p % E.order)
+          and EC2.eigen_components(EC2.embed(G), E.order) == (EC2.embed(G), None))
+    quarter = E.quarter_turn_twist()
+    check("quarter-turn torus invariant factors match the 256-bit twist",
+          quarter.torus().fix_structure(1) == tuple(d for d in quarter.group_structure() if d > 1))
     exercise_endomorphism(E, fam, "secp256k1")
     exercise_fan_carry(E, fam, "secp256k1")
 

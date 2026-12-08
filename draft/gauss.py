@@ -289,6 +289,8 @@ class GaussFrame:
 
     @classmethod
     def from_vector(cls, v0: Zi, v1: Zi) -> "GaussFrame":
+        if v0 == v1 == ZERO:
+            return cls((), ZERO)  # The zero vector has no direction.
         g = _gcd(v0, v1)
         W = address(_exact_div(v0, g), _exact_div(v1, g))
         _, B, _, D = _fold(W)
@@ -310,7 +312,16 @@ class GaussFrame:
         lift both coordinates into Z[i], then from_vector. The surface/Weil-restriction
         point frame (note 29's Res_{F_{p^2}/F_p}E'), the degree-2 analogue of
         Frame.from_xy over F_p. dlog-free; frames the surface point, does not cross it."""
+        if p < 3 or p % 4 != 3:
+            raise ValueError("the Gaussian model of F_{p^2} requires p = 3 mod 4")
         return cls.from_vector(lift_fp2(x, p), lift_fp2(y, p))
+
+    def to_fp2(self, p: int) -> Vec:
+        """Reduce the exact vector to coordinates in Z[i]/(p), p = 3 mod 4."""
+        if p < 3 or p % 4 != 3:
+            raise ValueError("the Gaussian model of F_{p^2} requires p = 3 mod 4")
+        x, y = self.vector
+        return Zi(x.a % p, x.b % p), Zi(y.a % p, y.b % p)
 
     @property
     def content(self) -> Zi:
@@ -322,6 +333,8 @@ class GaussFrame:
     @property
     def slope(self) -> Vec:
         """The canonical primitive direction p(W) = (A, C) in P^1(Z[i])."""
+        if self.s == ZERO:
+            raise ValueError("the zero vector has no direction")
         A, _, C, _ = _fold(list(self.word))
         return A, C
 

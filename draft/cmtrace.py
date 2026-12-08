@@ -2,7 +2,7 @@
 TorsionNavigator (kept off symplectic.py so the navigator core stays minimal).
 
 On a j=0 CM curve with embedding degree k (6 | k; deployment k = 12), fix a nonzero
-Q in G2 (the eigenvalue-p Frobenius line). For a point P, with t = e(P, Q) the Weil
+Q in G2 (the eigenvalue-p Frobenius line). For P in G1, with t = e(P, Q) the Weil
 pairing, the CM-orbit trace is
 
     S(P) = t + t^{p^{k/3}} + t^{p^{2k/3}}  =  Tr_{F_{p^k} / F_{p^{k/3}}}(t)   in F_{p^{k/3}}
@@ -14,7 +14,7 @@ XTR trace representation of the pairing value (draft/notes/35), with:
   * trace_ladder(S, m)  -- S([m]P) from S alone in O(log m), NO pairings, via the XTR
                            double-and-add on the triple (c_{n-1}, c_n, c_{n+1}) using the
                            step formulas verified in draft/notes/37.
-  * orbit_equal(P, P')  -- S(P)==S(P') iff P' in the CM orbit {P, psiP, psi^2 P}
+  * orbit_equal(P, P')  -- for P, P' in G1, S(P)==S(P') iff P' in {P, psiP, psi^2 P}
                            (draft/notes/35); orbit_cubic gives X^3 - S X^2 + S^q X - 1.
 
 Everything after the one pairing is arithmetic in F_{p^{k/3}}: a compressed, dlog-free
@@ -107,8 +107,11 @@ class CMTrace:
 
     # ---- orbit structure --------------------------------------------------- #
     def orbit_equal(self, P: FqPoint, Pp: FqPoint) -> bool:
-        """True iff S(P)==S(P'), i.e. P' lies in the CM orbit {P, psiP, psi^2 P}
-        (a pairing-based CM-orbit-equality test; draft/notes/35)."""
+        """Compare CM orbits in G1 = E(F_p)[ell], including the identity."""
+        for point in (P, Pp):
+            xy = self.EC.to_base(point)
+            if self.EC.base.mul(self.ell, xy) is not None:
+                raise ValueError("orbit equality requires points in G1")
         return self.trace(P) == self.trace(Pp)
 
     def orbit_cubic(self, S: Fqe) -> tuple[Fqe, Fqe, Fqe, Fqe]:
@@ -126,11 +129,23 @@ class CMTrace:
         from the trace alone, only kept from the marked point."""
         if P is None:
             return (self.F.embed(3), self.F.zero(), self.F.zero())
-        t = self.nav.weil(P, self.Q)
+        return self.modes_from_pairing(self.nav.weil(P, self.Q))
+
+    def modes_from_pairing(self, t: Fqe) -> tuple[Fqe, Fqe, Fqe]:
+        """Take the three Fourier modes of a pairing value in this field."""
+        if t.F is not self.F:
+            raise ValueError("pairing value belongs to a different extension field")
         orb = [t, t ** self._e1, t ** self._e2]      # {t, sigma t, sigma^2 t}
         eta = self._eta
         return tuple(sum((eta ** ((-j * r) % 3) * orb[r] for r in range(3)), self.F.zero())
                      for j in range(3))
+
+    def pairing_from_modes(self, modes: tuple[Fqe, Fqe, Fqe]) -> Fqe:
+        """Recover the pairing value from its three oriented Fourier modes."""
+        a0, a1, a2 = modes
+        if any(a.F is not self.F for a in modes):
+            raise ValueError("Fourier modes belong to a different extension field")
+        return self._inv3 * (a0 + a1 + a2)
 
     def trace_of_sum(self, mP: tuple[Fqe, Fqe, Fqe], mR: tuple[Fqe, Fqe, Fqe]) -> Fqe:
         """S(P + R) from the oriented modes of P and R, NO new pairing -- the aligned
@@ -206,7 +221,17 @@ def _selftest() -> None:
     # (2) trace is an orbit invariant; orbit-equality fibers are 1,3,3,3,3
     for a in range(1, cm.ell):
         P = nav.EC.mul(a, g1)
-        assert cm.trace(P) == cm.trace(cm.psi(P)) == cm.trace(cm.psi(cm.psi(P)))
+        assert cm.orbit_equal(P, cm.psi(P)) and cm.orbit_equal(P, cm.psi(cm.psi(P)))
+    assert cm.orbit_equal(None, None)
+    assert not cm.orbit_equal(g1, None)
+    mixed = nav.EC.add(g1, cm.Q)
+    assert cm.trace(mixed) == cm.trace(g1)
+    try:
+        cm.orbit_equal(g1, mixed)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("orbit equality accepted a point outside G1")
     classes: dict = {}
     for a in range(cm.ell):                          # group a=0..ell-1 by trace value
         key = repr(cm.trace(nav.EC.mul(a, g1) if a else None).c)
@@ -224,7 +249,11 @@ def _selftest() -> None:
     # (4) oriented modes: A_0 == trace, and aligned addition S(P+R) from modes alone
     for a in range(cm.ell):
         P = nav.EC.mul(a, g1) if a else None
-        assert cm.modes(P)[0] == cm.trace(P)
+        modes = cm.modes(P)
+        assert modes[0] == cm.trace(P)
+        pairing = nav.weil(P, cm.Q)
+        assert cm.pairing_from_modes(modes) == pairing
+        assert cm.modes_from_pairing(pairing) == modes
     for a in range(1, cm.ell):
         for b in range(1, cm.ell):
             P, R = nav.EC.mul(a, g1), nav.EC.mul(b, g1)

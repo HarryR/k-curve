@@ -1,12 +1,13 @@
 # Complex-CF canonicalization — SOLVED (ported)
 
 **Status: solved and ported.** A canonical, prefix-closed Eisenstein continued-fraction
-addressing of $\mathbb P^1(\mathbb Z[\omega])$ is implemented in `draft/eis_canon.py` and
-wired into `AffineTopograph` (`address`/`parent`/`child` now form a genuine rooted tree).
+addressing of $\mathbb P^1(\mathbb Z[\omega])$ is implemented in `draft/eis_canon.py`.
+`Frame` uses it for `address`, `parent`, and `child`, with the exact scale stored
+alongside the direction word.
 Verified: round-trip, agreement with an independent brute parent-recursion, **every
 prefix canonical**, a large uniqueness census (no slope addressed twice), idempotent
 canonicalisation, and it holds on slopes of large norm (word length $\sim\log_3 N$).
-The remaining item is a written proof (§ "What is left").
+The written proof is in [note 01](01_canonical-cf-proof.md).
 
 ## The normal form
 

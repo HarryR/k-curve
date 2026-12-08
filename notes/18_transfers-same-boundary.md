@@ -52,7 +52,7 @@ boundary is not merely empirical — it is the maximal admissible group, full st
 ## Reproducible example
 
 ```python
-from draft import Curve, Net
+from draft import Curve, Eis, Net
 E = Curve.j0(65539, 11)                        # #E = 65287 prime
 ell, lam = E.order, E.glv_lambda()
 gx = next(x for x in range(1, E.p)
@@ -64,10 +64,13 @@ G = (gx, sympy.ntheory.residue_ntheory.sqrt_mod((gx**3 + E.b) % E.p, E.p))
 for fn, n in ((E.tau, 1), (E.rho, 2), (E.sigma, 3)):
     mul = (n - lam) % ell
     assert all(fn(E.mul(k, G)) == E.mul(mul * k % ell, G) for k in range(1, 60))
-    assert (n*n + n + 1) % 1 == 0                          # norm n^2+n+1 in {3,7,13} > 1
+    assert Eis(n, -1).norm() == n*n + n + 1 > 1
 
-# the elliptic net is a genuine alternative encoding (round-trips to the point)
-P = E.mul(12345, G)
-assert Net.from_xy(E, P).xy() == P
-print("small endos = x(n-lambda) (non-units); net encodes the same point")
+# compare net-derived multiples with the independent curve group law
+for a in range(1, 60):
+    P = E.mul(a, G)
+    net = Net.from_xy(E, P)
+    for k in range(2, 6):
+        assert net.point_multiple(k) == E.mul(k, P)
+print("small endomorphisms and net-derived multiples agree with the curve group law")
 ```

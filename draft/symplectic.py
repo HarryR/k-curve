@@ -123,12 +123,9 @@ class TorsionNavigator:
         """The Eisenstein-CF frame of a LAGRANGIAN point (its field-side address in
         P^1(Z[omega]), dlog-free). Raises if P has a nonzero R-component (then P is
         over F_{p^k}, not a base-field point)."""
+        xy = self.EC.to_base(P)
         if not self.in_lagrangian(P):
             raise ValueError("point is not in the Lagrangian E(F_p); no base-field frame")
-        if P is None:
-            raise ValueError("identity has no frame")
-        x, y = P
-        xy = (x.c[0] % self.curve.p, y.c[0] % self.curve.p)   # lower F_{p^k} -> F_p coords
         return Frame.from_xy(self.curve, xy)
 
     def __repr__(self) -> str:

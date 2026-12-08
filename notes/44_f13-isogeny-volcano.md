@@ -3,7 +3,7 @@
 > **Verified (static + arithmetic part); expert-specified** (`E_0: y²=x³+1` over `F_13`).
 > Opens **direction B** (oriented isogeny / ring-class-group action): everything inside a
 > fixed CM curve is dlog-opaque (notes 28–43), so the live structure is *between* curves.
-> Promotes Frobenius-line primitives to [extension.py](../extension.py). Runnable:
+> Promotes Frobenius-line primitives to [extension.py](../draft/extension.py). Runnable:
 > [44_code/f13_volcano.py](44_code/f13_volcano.py).
 
 ## Why between curves, and two corrections carried in
@@ -80,21 +80,26 @@ isogenies without pretending a CF digit is an isogeny.
 ## Core promotion (this note)
 
 Per the expert's steer, `extension.py` gains the dlog-free Frobenius-eigenline tooling that
-notes 39–43 kept re-implementing, with explicit hypotheses (`ell` prime to `p`, split with
-distinct eigenvalues): `frobenius`, `frobenius_eigenvalues`, `eigenvalue_of` (label a
-point's line), and `eigen_component` (route a mixed point to a line,
-`[(r₁−r₂)⁻¹](Frob(P)−[r₂]P)`). Generator sampling stays note-local (it also depends on the
-ambient extension and cofactor); `cm_trace`/the Moore determinant are left unpromoted until
-there is a consumer.
+notes 39–43 kept re-implementing. For prime `ell ≠ p`,
+`frobenius_eigenvalues` solves the quadratic with a square root of
+`t²−4p` modulo `ell` and requires two distinct roots. `eigenvalue_of`
+labels a nonzero point on one line. `eigen_component` projects a torsion
+point to one line via `[(r₁−r₂)⁻¹](Frob(P)−[r₂]P)`. `eigen_components`
+returns both projections in eigenvalue order. The runnable script tests
+the split and recombination on all 49 points of `E[7]`.
 
 ## Deferred — the next build
 
-The actual horizontal **7-isogeny**: realize `E[7]` over `F_{13²}` (`ord_7(13)=2`), take the
-two rational 7-eigenline kernels (Vélu), confirm both quotients have `j=4↔6` exchanged, and
+The actual horizontal **7-isogeny**: take the two 7-eigenline kernels (Vélu), confirm both
+quotients have `j=4↔6` exchanged, and
 check that both conjugate ideals reach the same vertex through the *different* kernels
 (labelled `4`/`5` mod 7). Then the transport measurement: whether the XTR coordinate, its
 orientation, or the CM action carries across an edge whose kernel we control — the positive
 control (horizontal, `O₄`-stable kernel) vs the negative (descending, `[ω]`-moved kernel).
+
+On the starting curve `E₀`, the eigenvalues `4,5` have orders 3 and 6.
+Both lines are therefore rational over `F_{13⁶}`. The order of `13 mod 7`
+is 2 and gives the field degree for the 7th roots of unity.
 
 ## Reproducible example
 

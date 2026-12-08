@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from .curve import Curve
     from .frame import Frame
     from .net import Net
-    from .topograph import AffineTopograph, Topograph2D
+    from .topograph import Topograph2D
 
 # A curve point: the affine coordinates (x, y), or None for the identity O.
 Point = Optional[tuple[int, int]]
@@ -36,9 +36,9 @@ class Element:
         from .net import Net
         return Net.from_xy(self.curve, self.xy())
 
-    def topograph(self) -> "AffineTopograph":
-        from .topograph import AffineTopograph
-        return AffineTopograph.from_xy(self.curve, self.xy())
+    def topograph(self) -> "Frame":
+        """Compatibility spelling for the exact lattice frame."""
+        return self.frame()
 
     def frame(self) -> "Frame":
         """The faithful frame (direction word + exact scalar) one step up from the

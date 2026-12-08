@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .base import Point
     from .curve import Curve
     from .frame import Frame
-    from .topograph import AffineTopograph, Topograph2D
+    from .topograph import Topograph2D
 
 Limbs = Optional[tuple[Eis, Eis]]
 
@@ -38,14 +38,6 @@ class Coordinate(Element):
 
     def coordinate(self) -> "Coordinate":
         return self
-
-    # native conversions: the lift (xi x, xi y) IS the slope / x-node -- no field
-    # round-trip (Coordinate.limbs == AffineTopograph.slope, limbs[0] == Topograph2D.v)
-    def topograph(self) -> "AffineTopograph":
-        if self.limbs is None:
-            return super().topograph()
-        from .topograph import AffineTopograph
-        return AffineTopograph(self.curve, self.limbs)
 
     def topograph2d(self) -> "Topograph2D":
         if self.limbs is None:

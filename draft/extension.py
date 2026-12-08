@@ -22,6 +22,8 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING, Optional
 
+from .gauss import GaussFrame, Zi
+
 if TYPE_CHECKING:
     from .base import Point
     from .curve import Curve
@@ -56,10 +58,12 @@ def _poly_mulmod(a: FpPoly, b: FpPoly, mod: FpPoly, p: int) -> FpPoly:
 
 def _find_irreducible(p: int, n: int) -> FpPoly:
     """A monic irreducible of degree n over F_p as its lower coeffs (ascending,
-    length n), i.e. f = X^n + sum mod[i] X^i. Via sympy (seeded for a stable
-    field across runs); any irreducible gives an isomorphic F_{p^n}."""
+    length n), i.e. f = X^n + sum mod[i] X^i. Use X^2 + 1 for inert Gaussian
+    quadratic fields and a seeded SymPy search for other degrees and primes."""
     if n == 1:
         return [0]
+    if n == 2 and p % 4 == 3:
+        return [1, 0]  # The class of X is the chosen square root of -1.
     from sympy.polys.galoistools import gf_irreducible
     from sympy.polys.domains import ZZ
     from sympy.core import random as srandom
@@ -94,6 +98,14 @@ class Fq:
     def one(self) -> "Fqe":
         return self([1])
 
+    def _nonsquare(self) -> "Fqe":
+        """Deterministically sample a nonsquare in this coefficient model."""
+        rng = random.Random(self.q)
+        while True:
+            candidate = self(_digits(rng.randrange(self.q), self.p, self.n))
+            if not candidate.is_square():
+                return candidate
+
     def __repr__(self) -> str:
         return f"Fq(p={self.p}, n={self.n})"
 
@@ -104,11 +116,17 @@ class Fqe:
     def __init__(self, F: Fq, c: tuple[int, ...]):
         self.F, self.c = F, c
 
+    def _require_same_field(self, o: "Fqe") -> None:
+        if self.F is not o.F:
+            raise ValueError("operands belong to different field instances")
+
     def __add__(self, o: "Fqe") -> "Fqe":
+        self._require_same_field(o)
         p = self.F.p
         return Fqe(self.F, tuple((a + b) % p for a, b in zip(self.c, o.c)))
 
     def __sub__(self, o: "Fqe") -> "Fqe":
+        self._require_same_field(o)
         p = self.F.p
         return Fqe(self.F, tuple((a - b) % p for a, b in zip(self.c, o.c)))
 
@@ -117,6 +135,7 @@ class Fqe:
         return Fqe(self.F, tuple((-a) % p for a in self.c))
 
     def __mul__(self, o: "Fqe") -> "Fqe":
+        self._require_same_field(o)
         return Fqe(self.F, tuple(_poly_mulmod(list(self.c), list(o.c), self.F.mod, self.F.p)))
 
     def __pow__(self, e: int) -> "Fqe":
@@ -157,12 +176,7 @@ class Fqe:
         # non-residues, so O(1) tries. (Scanning by index would walk all of F_p
         # first -- every F_p element is a square in an even-degree extension --
         # giving an O(p) search that never terminates at crypto size.)
-        rng = random.Random(q)
-        z = None
-        while z is None:
-            cand = self.F(_digits(rng.randrange(q), self.F.p, self.F.n))
-            if not cand.is_zero() and not cand.is_square():
-                z = cand
+        z = self.F._nonsquare()
         M, c, t, R = S, z ** Q, self ** Q, self ** ((Q + 1) // 2)
         one = self.F.one()
         while not (t == one):
@@ -415,14 +429,13 @@ def _fp_xpow_mod(base: FpPoly, e: int, mod: FpPoly, p: int) -> FpPoly:
 
 
 # --- the j=0 curve over Fq (field-agnostic group law) ------------------------
-class ExtensionCurve:
-    """y^2 = x^3 + b over F_{p^n}, b the base curve's coefficient embedded."""
+class _J0Curve:
+    """Point arithmetic for y^2 = x^3 + b in a specified field."""
 
-    def __init__(self, curve: Curve, n: int):
-        self.base: Curve = curve
-        self.n = n
-        self.F = Fq(curve.p, n)
-        self.b = self.F.embed(curve.b)
+    def __init__(self, F: Fq, b: Fqe):
+        self.F = F
+        self.n = F.n
+        self.b = b
 
     def is_on(self, P: FqPoint) -> bool:
         if P is None:
@@ -430,12 +443,30 @@ class ExtensionCurve:
         x, y = P
         return y * y == x * x * x + self.b
 
-    def embed(self, P: Point) -> FqPoint:
-        """A base-field point (x,y) as an F_{p^n} point -- the inclusion
-        E(F_p) -> E(F_{p^n}), same coordinates."""
+    def _require_gaussian_field(self) -> None:
+        if self.n != 2 or self.F.p % 4 != 3 or self.F.mod != [1, 0]:
+            raise ValueError("Gaussian framing requires F_p[I]/(I^2 + 1) with p = 3 mod 4")
+
+    def gauss_frame(self, P: FqPoint) -> Optional[GaussFrame]:
+        """Frame a point in the basis (1, I), using None for the identity."""
+        self._require_gaussian_field()
         if P is None:
             return None
-        return (self.F.embed(P[0]), self.F.embed(P[1]))
+        if not self.is_on(P):
+            raise ValueError("point is not on this extension curve")
+        x, y = P
+        return GaussFrame.from_fp2(Zi(*x.c), Zi(*y.c), self.F.p)
+
+    def from_gauss_frame(self, frame: Optional[GaussFrame]) -> FqPoint:
+        """Decode a Gaussian frame as a point on this curve in the basis (1, I)."""
+        self._require_gaussian_field()
+        if frame is None:
+            return None
+        x, y = frame.to_fp2(self.F.p)
+        P = (self.F([x.a, x.b]), self.F([y.a, y.b]))
+        if not self.is_on(P):
+            raise ValueError("frame does not encode a point on this extension curve")
+        return P
 
     def point_from_x(self, x) -> FqPoint:
         """An E(Fq) point with abscissa x (either sign of y), or None."""
@@ -461,19 +492,54 @@ class ExtensionCurve:
         y3 = m * (x1 - x3) - y1
         return (x3, y3)
 
-    def order(self) -> int:
-        """#E(F_{p^n}) = N(1 - pi^n) -- a theorem, not a scan."""
-        return self.base.order_over(self.n)
-
     def mul(self, k: int, P: FqPoint) -> FqPoint:
         """Scalar multiple over the extension (for checking a realized point's
         order against the known group order; not a dlog)."""
-        R, Q, k = None, P, int(k)
+        k = int(k)
+        if k < 0 and P is not None:
+            P = (P[0], -P[1])
+        R, Q, k = None, P, abs(k)
         while k:
             if k & 1:
                 R = self.add(R, Q)
             Q = self.add(Q, Q); k >>= 1
         return R
+
+
+class ExtensionCurve(_J0Curve):
+    """The base curve y^2 = x^3 + b over F_{p^n}."""
+
+    def __init__(self, curve: Curve, n: int, *, field: Optional[Fq] = None):
+        F = field if field is not None else Fq(curve.p, n)
+        if F.p != curve.p or F.n != n:
+            raise ValueError("field does not match the curve characteristic and extension degree")
+        super().__init__(F, F.embed(curve.b))
+        self.base = curve
+
+    def embed(self, P: Point) -> FqPoint:
+        """A base-field point (x,y) as an F_{p^n} point -- the inclusion
+        E(F_p) -> E(F_{p^n}), same coordinates."""
+        if P is None:
+            return None
+        return (self.F.embed(P[0]), self.F.embed(P[1]))
+
+    def to_base(self, P: FqPoint) -> Point:
+        """Invert embed on points rational over F_p in this field model."""
+        if P is None:
+            return None
+        x, y = P
+        if x.F is not self.F or y.F is not self.F:
+            raise ValueError("point belongs to a different extension field")
+        if any(x.c[1:]) or any(y.c[1:]):
+            raise ValueError("point is not rational over the base field")
+        xy = (x.c[0], y.c[0])
+        if not self.base.on_curve(xy):
+            raise ValueError("point is not on the base curve")
+        return xy
+
+    def order(self) -> int:
+        """#E(F_{p^n}) = N(1 - pi^n) -- a theorem, not a scan."""
+        return self.base.order_over(self.n)
 
     # --- Frobenius eigenline tooling (dlog-free), for ell prime to p split with
     #     DISTINCT eigenvalues: E[ell] = the two Frobenius eigenlines G_{r1}, G_{r2}.
@@ -485,22 +551,35 @@ class ExtensionCurve:
         return None if P is None else (P[0] ** p, P[1] ** p)
 
     def frobenius_eigenvalues(self, ell: int) -> tuple[int, int]:
-        """The two Frobenius eigenvalues mod ell -- the roots of X^2 - t X + p
-        (t = trace of Frobenius). Requires ell != p with DISTINCT roots mod ell (so
-        E[ell] splits as two Frobenius eigenlines); raises otherwise."""
+        """Solve X^2 - t X + p modulo a prime ell different from p."""
+        from sympy.ntheory import isprime, sqrt_mod
+
         if ell == self.base.p:
             raise ValueError("ell must be prime to the characteristic")
-        p, t = self.base.p % ell, (self.base.p + 1 - self.base.order) % ell
-        roots = [r for r in range(ell) if (r * r - t * r + p) % ell == 0]
-        if len(roots) != 2:
+        if not isprime(ell):
+            raise ValueError("ell must be prime")
+        p, t = self.base.p % ell, self.base.t % ell
+        # In characteristic 2, a nonzero constant term rules out two distinct roots.
+        delta_root = None if ell == 2 else sqrt_mod((t * t - 4 * p) % ell, ell)
+        if not delta_root:
             raise ValueError(f"Frobenius has no two distinct eigenvalues mod {ell}")
-        return tuple(roots)
+        half = (ell + 1) // 2
+        r1, r2 = sorted(((t - delta_root) * half % ell, (t + delta_root) * half % ell))
+        return r1, r2
+
+    def _require_ell_torsion(self, P: FqPoint, ell: int) -> None:
+        if not self.is_on(P) or self.mul(ell, P) is not None:
+            raise ValueError("point must belong to E[ell] in this extension")
 
     def eigenvalue_of(self, P: FqPoint, ell: int) -> int:
         """For a nonzero P in E[ell] on a single Frobenius eigenline, the eigenvalue
         r with Frob(P) = [r]P. (Labels which line P is on; dlog-free.)"""
+        if P is None:
+            raise ValueError("the identity belongs to both eigenlines")
+        roots = self.frobenius_eigenvalues(ell)
+        self._require_ell_torsion(P, ell)
         fp = self.frobenius(P)
-        for r in self.frobenius_eigenvalues(ell):
+        for r in roots:
             if fp == self.mul(r, P):
                 return r
         raise ValueError("P is not a Frobenius eigenvector mod ell")
@@ -510,7 +589,21 @@ class ExtensionCurve:
         [(keep - drop)^{-1}] (Frob(P) - [drop]P), drop the other eigenvalue. The two
         components sum to P; this routes a mixed point to its line without a dlog."""
         r1, r2 = self.frobenius_eigenvalues(ell)
+        if keep not in (r1, r2):
+            raise ValueError("keep must be a Frobenius eigenvalue modulo ell")
+        self._require_ell_torsion(P, ell)
         drop = r2 if keep == r1 else r1
+        return self._project_eigenline(P, ell, keep, drop)
+
+    def eigen_components(self, P: FqPoint, ell: int) -> tuple[FqPoint, FqPoint]:
+        """Split a torsion point, in the order returned by frobenius_eigenvalues."""
+        r1, r2 = self.frobenius_eigenvalues(ell)
+        self._require_ell_torsion(P, ell)
+        P1 = self._project_eigenline(P, ell, r1, r2)
+        minus_P1 = None if P1 is None else (P1[0], -P1[1])
+        return P1, self.add(P, minus_P1)
+
+    def _project_eigenline(self, P: FqPoint, ell: int, keep: int, drop: int) -> FqPoint:
         inv = pow((keep - drop) % ell, -1, ell)
         return self.mul(inv, self.add(self.frobenius(P), self.mul((-drop) % ell, P)))
 

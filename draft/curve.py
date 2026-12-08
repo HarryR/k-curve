@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from .base import Point
     from .coordinate import Coordinate
     from .extension import ExtensionCurve
+    from .quarter_turn import QuarterTurnTwist
     from .torus import Torus
 
 
@@ -359,6 +360,11 @@ class Curve:
         """The same curve realized over F_{p^n} (toy-scale coordinate work)."""
         from .extension import ExtensionCurve
         return ExtensionCurve(self, n)
+
+    def quarter_turn_twist(self, d: tuple[int, int] | None = None) -> QuarterTurnTwist:
+        """Realize the twist from note 29. The optional nonsquare is in the F_{p²} basis."""
+        from .quarter_turn import QuarterTurnTwist
+        return QuarterTurnTwist(self, d)
 
     def annihilator(self) -> Eis:
         """The generator pi_E - 1 of the ideal that kills the whole group:

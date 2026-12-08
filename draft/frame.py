@@ -40,11 +40,12 @@ from typing import TYPE_CHECKING, Optional
 from . import eis_canon
 from .base import Element, Point
 from .eisenstein import Eis, UNITS, W, eis_gcd
+from .navigation import Move, Navigator
 
 if TYPE_CHECKING:
     from .coordinate import Coordinate
     from .curve import Curve
-    from .topograph import AffineTopograph, Topograph2D
+    from .topograph import Topograph2D
 
 Slope = tuple[Eis, Eis]
 Fold = tuple[Eis, Eis, Eis, Eis]
@@ -53,11 +54,8 @@ Fold = tuple[Eis, Eis, Eis, Eis]
 class Frame(Element):
     """A faithful frame: canonical direction word W + exact scalar s, v = s*p(W).
 
-    A first-class member of the lift family (Coordinate / AffineTopograph /
-    Topograph2D): it encodes a point by the same lift (xi x, xi y) = .vector, so
-    it converts to them natively, and recovers the point via .xy(). What it adds
-    is the faithful FOREST coordinate (direction word + exact scalar) and the D_6
-    star -- the structure one step up from the projective slope.
+    A lifted point uses the exact vector (xi x, xi y). The direction word
+    and scale support the prefix tree and D_6 action on lattice vectors.
     """
 
     __slots__ = ("curve", "word", "s")
@@ -111,6 +109,29 @@ class Frame(Element):
     # --- reading ------------------------------------------------------------
     def fold(self) -> Fold:
         return eis_canon._fold(self.word)
+
+    def address(self) -> list[Eis]:
+        """Read the canonical continued-fraction word."""
+        return [] if self.word is None else self.word.copy()
+
+    def fold_matrix(self) -> list[list[Eis]]:
+        """The unit-determinant fold of the direction word."""
+        a, b, c, d = eis_canon._fold(self.address())
+        return [[a, b], [c, d]]
+
+    def navigator(self) -> Navigator:
+        return Navigator.at(self)
+
+    def move_to(self, other: "Frame") -> Move:
+        """Move to the other's direction while retaining this frame's scale."""
+        return self.navigator().move_to(other.navigator())
+
+    def relative_to(self, other: "Frame") -> list[list[Eis]]:
+        return self.move_to(other).matrix()
+
+    def apply(self, move: Move) -> "Frame":
+        """Apply a lattice move and read the exact frame at the resulting vector."""
+        return self if self.word is None else self.navigator().apply(move).node()
 
     @property
     def delta(self) -> Eis:
@@ -171,14 +192,16 @@ class Frame(Element):
         return (v0 % alpha, v1 % alpha)
 
     def xy(self) -> Point:
-        """The point of the exact vector, via the field map ev. Faithful: v = s*p
-        is the actual (xi x, xi y), so this is (x, y). None for the identity."""
+        """Recover a point from the exact vector, or raise if it lies off the curve."""
         if self.word is None:
             return None
         if self.curve is None:
             raise ValueError("no curve attached to this frame")
         v0, v1 = self.vector
-        return (self.curve.ev(v0), self.curve.ev(v1))
+        xy = (self.curve.ev(v0), self.curve.ev(v1))
+        if not self.curve.on_curve(xy):
+            raise ValueError("frame does not encode a point on this curve")
+        return xy
 
     # --- native conversions within the lift family (no field round-trip) ----
     def frame(self) -> "Frame":
@@ -186,17 +209,22 @@ class Frame(Element):
 
     def coordinate(self) -> "Coordinate":
         from .coordinate import Coordinate
+        self.xy()
         return Coordinate(self.curve, None if self.word is None else self.vector)
 
-    def topograph(self) -> "AffineTopograph":
-        from .topograph import AffineTopograph
-        return AffineTopograph(self.curve, None if self.word is None else self.vector)
+    def shell(self) -> int:
+        return self.vector[0].norm()
+
+    def norm_y(self) -> int:
+        return self.vector[1].norm()
 
     def topograph2d(self) -> "Topograph2D":
         if self.word is None:
             raise ValueError("no x-descent node for the identity")
         from .topograph import Topograph2D
         return Topograph2D(self.curve, self.vector[0])
+
+    x_topograph = topograph2d
 
     # --- prefix navigation: same tree, s fixed ------------------------------
     # Measured CF/frame-depth law (draft/notes/50). from_vector(v) builds a canonical word
@@ -290,4 +318,4 @@ class Frame(Element):
         return hash((tuple(self.word) if self.word is not None else None, self.s))
 
     def __repr__(self) -> str:
-        return f"Frame(word={self.word}, s={self.s}, v={self.vector})"
+        return f"Frame(word={self.word}, s={self.s})"

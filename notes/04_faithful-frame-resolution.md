@@ -111,14 +111,25 @@ updates $s$ by a unit.**
 
 The faithful object `Frame` stores $(W,s)$ = canonical direction word + exact scalar.
 
-- `from_vector(v0,v1)`: one canonical fold → $(W,s)$ via $s=\delta\,(v_0D-v_1B)$.
+- `Frame.from_vector(curve, v0, v1)` computes $(W,s)$ using one canonical fold and
+  $s=\delta\,(v_0D-v_1B)$. Use `None` for the curve when framing a bare lattice vector.
 - `.vector`$=s\,p$ (exact, recovers $v$), `.matrix()`/`.coeffs` $=[\,v\mid\delta^{-1}r\,]$ (the
   8 integers; $\det=s$), `.is_primitive()` $\iff s\in R^\times$.
 - prefix `parent`/`child` keep $s$; the $D_6$ star (`tau, tau2, sigma1, sigma2, sigma3,
   neg`) applies the integer map to the exact vector and re-encodes, realising
   $(x,s)\mapsto(gx,\epsilon s)$.
 
-All operations are $O(\log N)$.
+For curve points, use `point.frame()`. The former `AffineTopograph` name
+aliases `Frame`, and `point.topograph()` returns the same exact representation
+as `point.frame()`. Use `.vector` to read the exact pair and `.slope` to read
+the primitive direction. `.xy()` checks that the evaluated vector lies on the
+attached curve.
+
+For repeated matrix moves, `frame.navigator()` carries the fold matrix and
+starting scale. The frame reconstructed by `.node()` after a move and its
+inverse equals the starting frame. See [note 09](09_navigation-group.md#navigator-iterated-navigation-moves-compose).
+
+The encoding uses $O(\log N)$ Euclidean steps.
 
 ## Verification stamp
 

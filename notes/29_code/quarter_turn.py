@@ -78,9 +78,35 @@ def main() -> None:
     #   #B(F_p) = #E'(F_p^2) = N(1 - (-pi^2)) = N(1 + pi^2).
     # One elliptic point over F_p^2 <-> one surface point over F_p; no pairing,
     # no additive coordinate extraction.
-    pi2 = pi * pi
-    assert Torus(iPi).fix_order(1) == (one + pi2).norm()   # #A(F_p) = #E'(F_p^2)
-    print(f"Weil restriction: #B(F_p) = #E'(F_p^2) = N(1+pi^2) = {(one + pi2).norm()}")
+    twist = E.quarter_turn_twist((4, 1))
+    assert twist.b.c == (77, 62)
+    assert twist.torus().U == iPi
+    assert twist.order() == nL == 6373
+    assert tuple(d for d in twist.group_structure() if d != 1) == T.fix_structure(1)
+    assert twist.embed_quadratic(twist.d) == twist.u ** 2
+    assert twist.u ** (p * p) == -twist.u
+
+    points = []
+    for a in range(p):
+        point = twist.point_from_x(twist.F([a, 1]))
+        if point is not None:
+            points.append(point)
+        if len(points) == 2:
+            break
+    assert len(points) == 2
+    for point in [None, *points]:
+        pair = twist.to_fixed_pair(point)
+        assert twist.from_fixed_pair(pair) == point
+        assert twist.from_gauss_frame(twist.gauss_frame(point)) == point
+        R, S = pair
+        split = twist.split_curve
+        assert S == split.frobenius(R)
+        assert split.frobenius(S) == split.mul(-1, R)
+    P, Q = points
+    lhs = twist.to_fixed_pair(twist.add(P, Q))
+    rhs = tuple(split.add(R, S) for R, S in zip(twist.to_fixed_pair(P), twist.to_fixed_pair(Q)))
+    assert lhs == rhs
+    print(f"Weil restriction: order {twist.order()}; sampled fixed pairs and frames round-trip")
 
     # --- reviewer: the period-4 table (point sources up the tower) ----------
     # (J*pi)^n = J^n pi^n, J^4 = 1, J^2 = -1.  Order AND Z[omega]-module structure:
