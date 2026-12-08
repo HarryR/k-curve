@@ -45,11 +45,11 @@ compose moves. Applying a move and its inverse recovers the original frame.
 `.xy()` checks that the resulting lattice vector evaluates to a point on the curve.
 [`Move` and `Navigator`](draft/navigation.py) · [`Frame`](draft/frame.py)
 
-The same norm calculation links the curve and torus. If $\pi$ is the curve's
-Frobenius, then $\lvert E(\mathbb{F}_{p^n})\rvert = N(1-\pi^n)$ in $\mathbb Z[\omega]$.
-The norm in $\mathbb Z[\zeta_{12}]$ gives the square of that count, and the
+The same norm calculation links the curve and torus. If $`\pi`$ is the curve's
+Frobenius, then $`\lvert E(\mathbb{F}_{p^n})\rvert = N(1-\pi^n)`$ in $`\mathbb Z[\omega]`$.
+The norm in $`\mathbb Z[\zeta_{12}]`$ gives the square of that count, and the
 torus returned by `Curve.torus()` has a fixed-point group isomorphic to two
-copies of $E(\mathbb F_{p^n})$ for the $n$th iterate.
+copies of $`E(\mathbb F_{p^n})`$ for the $`n`$th iterate.
 `fix_order(n)` returns the exact count of a finite fixed group, and
 `fix_structure(n)` returns its nontrivial Smith invariant factors.
 
