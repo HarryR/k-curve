@@ -1,0 +1,156 @@
+Research checklist for locating an initial subtree
+
+Start with a marked generator G, sparse known-scalar samples, and a
+fresh public point or a stated pairing observation. Find a certified small
+subtree, then recover inside it. Let n = ord(G), which equals #E on a
+prime-order base curve. State any additional observations a test uses.
+
+Working results and reproduction commands live in ../scratchpad/fold-worklog.md.
+Notes 73–75 contain the proved denominator, reconstruction and translation
+lemmas. [x] records a completed experiment on its stated domain.
+
+1. Establish the comparison once
+
+[ ] Use the same generated coverage, seed budget and targets for each
+    method. Include fresh uniform targets, generated descendants and
+    points outside the proposed subtree. Withhold unknown scalars until
+    verification. Use full toy enumeration as a correctness oracle.
+[x] Implement the shared-table baseline on those fixtures. Compare
+    precompute M, online n/M probes for full coverage, and the centered
+    signed variant from sqf-lab for a supplied interval. Verify all
+    candidate matches and count setup work as well as search work.
+[ ] Report precompute, online work, storage, accepted coverage, and
+    surviving subtree size as powers or fractions of n. Include lift
+    enumeration, pairing/extension costs and reconstruction bit sizes.
+    Report separate totals for one target and for reused precompute.
+[ ] Require zero false exclusions for a certified split. Report ranking
+    by online work with exact fallback and include misses. The one-target
+    comparison is against square-root work including setup.
+    See 32_common-kernel-antilinear-boundary.md, 70_exact-block-exclusions.md
+    and 72_anchored_strided_covers.md.
+
+2. Pull back the signed cubic fold
+
+[x] Reproduce the weighted number-field fold from the existing cubic map.
+    Carry X=A/C², Y=D/C³ and the exact model coefficient B. Track reduced
+    numerator and denominator norms, canceled factors and B across steps
+    of 1−ω and doubling. Check the depth prediction from degree-three
+    log-height growth on a fixed non-torsion lift.
+[x] Make the reconstruction comparison repeatable. Compare canonical
+    lifts, independent rational reconstruction of both coordinates,
+    and reconstruction of X followed by the public sign of Y. Check the
+    reconstructed pair on the same exact E_B. Compare symmetric and
+    asymmetric numerator/denominator budgets at the reduction prime.
+[x] Run blind-depth pullback. From a public target, test a declared set
+    of inverse cubic depths and accept an ancestor only after same-model
+    and forward verification. Count useful depths, tests to first hit,
+    and coverage as n grows. Use known-depth controls and random targets.
+    At a supplied depth, pullback already recovered ancestors after the
+    forward lift exceeded the reconstruction window. The work here is
+    to select a useful depth and model from the available inputs.
+    Completed on one declared model with exhaustive uniform controls.
+    Selection of the model on a fresh target remains open.
+    See 24_regulator-is-toral-entropy.md, 50_cf-transfer-operator-and-frame-depth.md,
+    59_cf-frobenius-residue-and-sextic-modes.md, 62_cf-fold-spectrum-and-hecke-moments.md
+    and 64_exact-cf-gap-recovery.md.
+
+3. Build geometric covers that survive a group block
+
+[ ] Use exact B=Y²−X³ to group signed frames on a common lifted curve.
+    Compare canonical lift fibers with bounded rational lifts. Starting
+    from one or two known seeds, measure how many distinct sextic orbits
+    verified CM moves and additions reach, and how many rounds compose.
+    Existing canonical fibers are sparse and typically close in one round.
+[ ] Use known scale, prefix height, visible suffix and the lift cell to
+    bound completions. Validate one-digit cubic recovery and the fixed-gap
+    exponent against enumeration. Identify which of these bounds can be
+    derived for every descendant of a scalar block.
+[ ] Compare directed seed selection with equally sized random seeds at
+    equal scalar coverage. Test whole-block lift-box covers and compressed
+    residue lookup against the exact descendant oracle. Charge for making
+    the cover. The current selective cover builds an image per offset.
+[ ] Try a compact region that transports through the whole block while
+    preserving joint coordinate constraints. Measure how many branches
+    survive in the worst case. Existing controls show that per-digit
+    enlargement and a single bounding envelope lose selectivity.
+    Notes 73–75 give an exact split after a known translation on a
+    common rational lift. Whole-family height bounds were too wide on
+    the toy comparison. The public canonical lift lost true offsets in
+    the disk test even with the correct model. A selective certificate
+    from the public reduction is still open.
+    See 55_aligned-trace-product.md, 64_exact-cf-gap-recovery.md,
+    67_sparse-projective-residue-trees.md and 71_lift_region_transport.md.
+
+4. Choose strides from a public relation
+
+[ ] Run the anchored signed-offset verifier in the source group and in
+    the pairing target for the same public boxes. For each stride record
+    the shortest certified run L and the work to find and verify it. Try
+    a small union of runs and charge for constructing every run.
+[ ] Test stride rules tied to an exact observable. Start with folded edge
+    collisions and marked trio or quartet constraints. Carry the joint
+    phase masks across shared vertices and use the CF cone where a branch
+    supplies a valid prefix. The known collision locus covers O(1/n) per
+    anchor, so measure coverage as well as the accuracy of the relation.
+    Note 76 resolves the relative shell sign on registered lift orbits.
+    The remaining question is which independently supplied relation or
+    seed-family promise fixes the local residue for a public query.
+    Note 77 tests a sufficient coefficient bound through two levels.
+    Next require a parent relation that reaches beyond the registered
+    seed orbits and their fixed translates, with every probe charged.
+[ ] Compare each proposed selector with fixed radix and CM strides using
+    occupancy-matched random scalar controls. Report a fixed quantile
+    of L/n, and the cost of finding the anchor and the box. Existing
+    two- and three-point boxes track the matched random control for L/n.
+    See 32_common-kernel-antilinear-boundary.md, 55_aligned-trace-product.md,
+    71_lift_region_transport.md and 72_anchored_strided_covers.md.
+
+5. Improve exact block exclusion and verification
+
+[ ] Compare signed source lookup, Semaev S3 with signed verification,
+    and the target interval product at the same coverage. Keep polynomial
+    value evaluation distinct from testing the zero-set indicator. Use
+    the rank bound from Note 59 as a control for linear factorizations.
+[ ] Benchmark the geometric multipoint product against direct lookup.
+    The q-Pochhammer evaluation reduces a length-S product from linear
+    work to square-root scale up to logarithms with fast polynomial
+    multiplication. Test reuse across tree levels and multiple queries.
+[ ] Keep high/low rectangles as two offset sets when testing products.
+    SQF's board interval is an enclosing span and can contain gaps.
+    Verify the exact candidate set before comparing work or coverage.
+[ ] Benchmark the shared denominator X³−x³ for all six signed CM sums.
+    Handle same-orbit inputs separately and charge for the seed ladder
+    and inversions. Verify against ordinary point addition.
+    See 59_cf-frobenius-residue-and-sextic-modes.md, 70_exact-block-exclusions.md
+    and ../tmp/sqf-lab/docs/ALGORITHM-SQF.md.
+
+6. Test other exact quotients on their stated domains
+
+[ ] Use the order-three and order-four torsion folds as positive controls.
+    Test whether an independently available observation supplies a branch
+    predicate on the prime-order line. Include the prime-order control
+    where the cubic endomorphism is a permutation.
+[ ] Test a stated relation on the paired or doubled object before invoking
+    its Galois separation. Charge for obtaining the second point or its
+    orientation. Measure whether the observation gives a bound on an
+    actual source scalar or only an orbit/phase constraint.
+    See 28_missing-half-expert-question.md, 52_missing-half-is-galois-degeneracy.md
+    and 59_cf-frobenius-residue-and-sextic-modes.md.
+
+7. Use spectral and learned rankings after an exact test is in place
+
+[ ] Revisit CF transfer, Hecke angles, joint triangle moments and sliding
+    windows when there is a new public observable tied to a stride or
+    branch. Hold the exact verifier fixed. Strided interval masks have
+    dense nontrivial additive Fourier support, and CM-invariant channels
+    merge orientations that can have different short-run decisions.
+[ ] Use XGBoost to rank radix classes with whole held-out curves and
+    exact orientation checks within a class. Compare public coordinates,
+    CF/spectral features and random ordering under the same probe budget.
+    Require repeatable savings across curve sizes after feature extraction
+    and fallback. The grouped pilot moved total checks from 3.83 to 3.81
+    on the held-out set before feature costs.
+    See 51_three-transforms-and-the-leftover-frequency.md,
+    57_mode-ramified-digits-and-vanishing.md, 61_partial-cf-fold-and-terminal-phase.md,
+    62_cf-fold-spectrum-and-hecke-moments.md, 66_joint-fourier-phase-on-additive-triangles.md
+    and 69_local-residue-transitions.md.

@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 372" role="img" aria-labelledby="title desc">
+<title id="title">Two doubling orbits interleaved by H</title>
+<desc id="desc">Horizontal arrows double. Following the dark arrows from R reaches P after five steps. The large projection repeats at step 16 with a different orientation.</desc>
+<defs>
+<marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#35405a"/></marker>
+<g id="down" stroke="#35405a" stroke-width="2.2" marker-end="url(#arrow)"><path d="M0 0v56" /></g>
+</defs>
+<rect width="1120" height="372" fill="#fafaf7"/>
+<g font-family="sans-serif" fill="#202d43">
+<text x="30" y="36" font-size="23" font-weight="bold">Two doubling orbits, one alternating walk</text>
+<text x="30" y="64" font-size="16">Follow the dark arrows for H. Each horizontal arrow doubles the point.</text>
+<text x="1090" y="36" text-anchor="end" font-size="15">Large number = c</text>
+<text x="1090" y="60" text-anchor="end" font-size="15">Small number = d</text>
+<g text-anchor="middle">
+<g transform="translate(80 139)" fill="#076956">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#076956" stroke-width="2" fill="none"/>
+<use href="#down" y="38"/>
+<path d="M30 105L90 29" stroke="#35405a" stroke-width="2.2" marker-end="url(#arrow)"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#e0f3eb" stroke="#076956" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">67</text>
+<text y="21" font-size="17">6</text>
+<text y="-46" font-size="15" font-weight="bold">0  ·  R</text></g>
+<g transform="translate(80 273)" fill="#984405">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#984405" stroke-width="2" fill="none"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#ffe9d4" stroke="#984405" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">75</text>
+<text y="21" font-size="17">53</text>
+<text y="58" font-size="15" font-weight="bold">1  ·  Q</text></g>
+<g transform="translate(200 139)" fill="#076956">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#076956" stroke-width="2" fill="none"/>
+<use href="#down" y="38"/>
+<path d="M30 105L90 29" stroke="#35405a" stroke-width="2.2" marker-end="url(#arrow)"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#e0f3eb" stroke="#076956" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">36</text>
+<text y="21" font-size="17">61</text>
+<text y="-46" font-size="15" font-weight="bold">2</text></g>
+<g transform="translate(200 273)" fill="#984405">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#984405" stroke-width="2" fill="none"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#ffe9d4" stroke="#984405" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">72</text>
+<text y="21" font-size="17">2</text>
+<text y="58" font-size="15" font-weight="bold">3</text></g>
+<g transform="translate(320 139)" fill="#076956">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#076956" stroke-width="2" fill="none"/>
+<use href="#down" y="38"/>
+<path d="M30 105L90 29" stroke="#35405a" stroke-width="2.2" marker-end="url(#arrow)"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#e0f3eb" stroke="#076956" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">61</text>
+<text y="21" font-size="17">26</text>
+<text y="-46" font-size="15" font-weight="bold">4</text></g>
+<g transform="translate(320 273)" fill="#984405">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#984405" stroke-width="2" fill="none"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#ffe9d4" stroke="#984405" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">70</text>
+<text y="21" font-size="17">37</text>
+<text y="58" font-size="15" font-weight="bold">5  ·  P</text></g>
+<g transform="translate(440 139)" fill="#076956">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#076956" stroke-width="2" fill="none"/>
+<use href="#down" y="38"/>
+<path d="M30 105L90 29" stroke="#35405a" stroke-width="2.2" marker-end="url(#arrow)"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#e0f3eb" stroke="#076956" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">58</text>
+<text y="21" font-size="17">17</text>
+<text y="-46" font-size="15" font-weight="bold">6</text></g>
+<g transform="translate(440 273)" fill="#984405">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#984405" stroke-width="2" fill="none"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#ffe9d4" stroke="#984405" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">78</text>
+<text y="21" font-size="17">73</text>
+<text y="58" font-size="15" font-weight="bold">7</text></g>
+<g transform="translate(560 139)" fill="#076956">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#076956" stroke-width="2" fill="none"/>
+<use href="#down" y="38"/>
+<path d="M30 105L90 29" stroke="#35405a" stroke-width="2.2" marker-end="url(#arrow)"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#e0f3eb" stroke="#076956" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">60</text>
+<text y="21" font-size="17">9</text>
+<text y="-46" font-size="15" font-weight="bold">8</text></g>
+<g transform="translate(560 273)" fill="#984405">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#984405" stroke-width="2" fill="none"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#ffe9d4" stroke="#984405" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">31</text>
+<text y="21" font-size="17">9</text>
+<text y="58" font-size="15" font-weight="bold">9</text></g>
+<g transform="translate(680 139)" fill="#076956">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#076956" stroke-width="2" fill="none"/>
+<use href="#down" y="38"/>
+<path d="M30 105L90 29" stroke="#35405a" stroke-width="2.2" marker-end="url(#arrow)"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#e0f3eb" stroke="#076956" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">44</text>
+<text y="21" font-size="17">34</text>
+<text y="-46" font-size="15" font-weight="bold">10</text></g>
+<g transform="translate(680 273)" fill="#984405">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#984405" stroke-width="2" fill="none"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#ffe9d4" stroke="#984405" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">49</text>
+<text y="21" font-size="17">45</text>
+<text y="58" font-size="15" font-weight="bold">11</text></g>
+<g transform="translate(800 139)" fill="#076956">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#076956" stroke-width="2" fill="none"/>
+<use href="#down" y="38"/>
+<path d="M30 105L90 29" stroke="#35405a" stroke-width="2.2" marker-end="url(#arrow)"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#e0f3eb" stroke="#076956" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">40</text>
+<text y="21" font-size="17">77</text>
+<text y="-46" font-size="15" font-weight="bold">12</text></g>
+<g transform="translate(800 273)" fill="#984405">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#984405" stroke-width="2" fill="none"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#ffe9d4" stroke="#984405" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">57</text>
+<text y="21" font-size="17">69</text>
+<text y="58" font-size="15" font-weight="bold">13</text></g>
+<g transform="translate(920 139)" fill="#076956">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#076956" stroke-width="2" fill="none"/>
+<use href="#down" y="38"/>
+<path d="M30 105L90 29" stroke="#35405a" stroke-width="2.2" marker-end="url(#arrow)"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#e0f3eb" stroke="#076956" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">55</text>
+<text y="21" font-size="17">27</text>
+<text y="-46" font-size="15" font-weight="bold">14</text></g>
+<g transform="translate(920 273)" fill="#984405">
+<path d="M37 0h42m-8 -5l8 5 -8 5" stroke="#984405" stroke-width="2" fill="none"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#ffe9d4" stroke="#984405" stroke-width="2"/>
+<text y="-3" font-size="27" font-weight="bold">25</text>
+<text y="21" font-size="17">50</text>
+<text y="58" font-size="15" font-weight="bold">15</text></g>
+<g transform="translate(1040 139)" fill="#076956">
+<use href="#down" y="38"/>
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#e0f3eb" stroke="#076956" stroke-width="2" stroke-dasharray="5 3"/>
+<text y="-3" font-size="27" font-weight="bold">67</text>
+<text y="21" font-size="17">65</text>
+<text y="-46" font-size="15" font-weight="bold">16</text></g>
+<g transform="translate(1040 273)" fill="#984405">
+<rect x="-35" y="-36" width="70" height="72" rx="13" fill="#ffe9d4" stroke="#984405" stroke-width="2" stroke-dasharray="5 3"/>
+<text y="-3" font-size="27" font-weight="bold">75</text>
+<text y="21" font-size="17">8</text>
+<text y="58" font-size="15" font-weight="bold">17</text></g>
+</g><text x="560" y="359" text-anchor="middle" font-size="16">After 16 steps the projection repeats. The orientation changes from 6 to 65 at c = 67.</text>
+</g></svg>

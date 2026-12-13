@@ -8,12 +8,12 @@ import random
 from math import isqrt
 
 from draft import (Curve, Coordinate, Net, Frame, Topograph2D,
-                   GaussFrame, Torus, Z12, Zi, Move, Eis, W, j0_order)
+                   GaussFrame, Hurwitz, Torus, Z12, Zi, Move, Eis, W, j0_order)
 from draft import eis_canon
 from draft import topograph as _topo
 from draft.topograph import is_admissible_digit, descent_walk
 from draft.eisenstein import UNITS
-from draft.torus import ONE12
+from draft.torus import ONE12, ZETA12
 
 
 def check(label, cond):
@@ -501,17 +501,454 @@ def exercise_extension(E, name):
     ok = all(tw.weierstrass().order == tw.order for tw in E.twists())
     check("Twist.weierstrass(): concrete b' curve order == Frobenius order", ok)
 
-    # (5) torsion realization closes the loop: group_structure(n) predicts WHICH
-    # torsion is rational, the division polynomial (scalable count) confirms it
-    ok = all((E.over(n).rational_torsion_x_count(3) == 4) == (E.group_structure(n)[0] % 3 == 0)
-             for n in range(1, 7))
-    check("rational 3-torsion count (div poly) <=> 3 | d1 (group_structure)", ok)
+    # (5) Compare the CM norm/GCD calculation with the division-polynomial GCD.
+    for n in (1, 2, 3):
+        ext = E.over(n)
+        check(f"CM and division-polynomial abscissa counts agree over F_p^{n}",
+              all(ext.rational_torsion_x_count(m) == ext._rational_torsion_x_count_polynomial(m)
+                  for m in (2, 3, 4, 5, 6)))
+    base = Curve.toy(13, 1)
+    ext = base.over(1)
+    check("pi = -1 mod 4 gives six rational abscissae with no rational order-four points",
+          base.rational_torsion_x_count(4) == ext._rational_torsion_x_count_polynomial(4) == 6
+          and ext.torsion(4) == [])
 
     # ... and realizes the actual coordinates over the smallest full extension
     nfull = next(n for n in range(1, 7) if E.group_structure(n)[0] % 3 == 0)
     EF = E.over(nfull); T3 = EF.torsion(3)
     check(f"E[3] realized over F_p^{nfull}: 8 affine points, each on curve, [3]P = O",
           len(T3) == 8 and all(EF.is_on(P) and EF.mul(3, P) is None for P in T3))
+
+
+def exercise_hurwitz():
+    """Carry a nonprimitive lift through both frames and the Hurwitz order."""
+    print("=== Hurwitz lattice round trip ===")
+    curve = Curve.toy(79, 3)
+    frame = Frame.from_xy(curve, (34, 26))
+    q = Hurwitz.from_eis_coords(*frame.vector)
+    z = q.to_z12()
+    gaussian = z.gauss_frame()
+    print(f"  (34, 26) -> {frame.vector} -> {q} -> {z} -> {gaussian.vector}")
+    check("half-integral quaternion and Gaussian coordinates",
+          q == Hurwitz(5, 7, 1, 3) and z == Z12(1, 1, 2, 2)
+          and gaussian.vector == (Zi(3, 2), Zi(1, 2)))
+    back = Hurwitz.from_z12(Z12.from_gauss_frame(gaussian))
+    recovered = Frame.from_vector(curve, *back.eis_coords())
+    check("recover the exact lift, word, scale and point",
+          back == q and recovered.vector == frame.vector
+          and recovered.word == frame.word and recovered.s == frame.s
+          and recovered.xy() == (34, 26))
+
+    i, j, k = Hurwitz(0, 2, 0, 0), Hurwitz(0, 0, 2, 0), Hurwitz(0, 0, 0, 2)
+    w = Hurwitz(-1, 1, 1, 1)
+    check("Hamilton product and conjugation",
+          i*j == k and j*i == -k and q*q.conj() == Hurwitz(2*q.norm()))
+    values = [Z12(*c) for c in itertools.product(range(-1, 2), repeat=4)]
+    values.append(Torus().U ** 180)
+    check("exact basis conversion and zeta action by -L_w R_i",
+          all(h.to_z12() == t and (-w*h*i).to_z12() == ZETA12*t
+              and (h*i).eis_coords() == (-v, u)
+              for t in values for h in [Hurwitz.from_z12(t)]
+              for u, v in [h.eis_coords()]))
+
+
+def exercise_cell():
+    """Check the whole cell and replay mixed words on a lift and on E x E."""
+    from draft.cell import IDENTITY, J, LEFT_W, SIGMA, TAU, LatticeAction, StarProfile, cell_symmetries
+    from draft.hurwitz import HI, HJ, HW, HURWITZ_UNITS
+    from draft.eisenstein import ONE, ZERO
+
+    print("=== 24-cell and D6 actions ===")
+    vertices = set(HURWITZ_UNITS)
+    cell = cell_symmetries()
+    star = {LatticeAction.word(*([TAU]*n), s)
+            for n in range(6) for s in (IDENTITY, SIGMA)}
+    check("1152 symmetries permute all 24 vertices",
+          len(vertices) == 24 and len(cell) == 1152
+          and all({g(q) for q in vertices} == vertices for g in cell))
+    check("D6 meets the cell in +I and -I",
+          len(star) == 12 and star & cell == {IDENTITY, J*J})
+    eis = {g for g in cell if g.as_move() is not None}
+    gauss = {g for g in cell if g.gaussian_linear()}
+    check("72 Eisenstein-linear, 96 Gaussian-linear, 12 cyclotomic",
+          len(eis) == 72 and len(gauss) == 96 and len(eis & gauss) == 12
+          and {g.multiplier() for g in eis & gauss} == {ZETA12**n for n in range(12)}
+          and all(LatticeAction.from_move(g.as_move()) == g for g in eis))
+
+    R = LatticeAction.right
+    check("right products follow chronological order", R(HJ)*J == R(HI*HJ) != J*R(HJ))
+    shear = J*TAU
+    check("tau followed by J gives the elementary shear",
+          shear.as_move() == Move(ONE, -ONE, ZERO, ONE))
+    phi = (R(HW), TAU, R(HW), R(HJ), LEFT_W, LEFT_W)
+    neg = (SIGMA, R(-HI))
+    check("mixed words give GLV and point negation as exact matrices",
+          LatticeAction.word(*phi) == LatticeAction.from_move(Move(W, ZERO, ZERO, ONE))
+          and LatticeAction.word(*neg) == LatticeAction.from_move(Move(ONE, ZERO, ZERO, -ONE)))
+
+    E = Curve.toy(79, 3)
+    P = (34, 26)
+    start = Frame.from_xy(E, P)
+    assert TAU.frame(start) == start.tau() and SIGMA.frame(start) == start.sigma1()
+    frame = start
+    nav = start.navigator()
+    q = Hurwitz.from_eis_coords(*start.vector)
+    profile = StarProfile.measure(q)
+    z = q.to_z12()
+    gaussian = z.gauss_frame()
+    pair = (P, E.phi(P))
+    original_pair = pair
+    total = IDENTITY
+    labels = ("start", "R_w", "tau", "R_w", "R_j", "L_w", "L_w", "sigma1", "R_-i")
+    for label, step in zip(labels, (IDENTITY, *phi, *neg), strict=True):
+        total = step * total
+        frame, gaussian = step.frame(frame), step.gaussian(gaussian)
+        nav = step.navigator(nav)
+        q, z = step(q), step.z12(z)
+        profile = profile.transport(step)
+        assert profile == StarProfile.measure(q)
+        pair = step.point_pair(E, *pair)
+        assert frame.vector == q.eis_coords() == total.frame(start).vector
+        assert nav.node() == frame
+        assert Z12.from_gauss_frame(gaussian) == z == q.to_z12()
+        assert pair == total.point_pair(E, *original_pair)
+        xy = tuple(map(E.ev, frame.vector))
+        valid = E.on_curve(xy)
+        if valid:
+            assert frame.coordinate().xy() == frame.net().xy() == xy
+            assert frame.topograph2d().x() == xy[0]
+        print(f"  {label:6} {q}  {z}  {frame.vector}  {gaussian.vector}  "
+              f"{tuple(q.metrics())}  {xy} {'on' if valid else 'off'} curve")
+    check("mixed word and inverse recover both the exact frame and point pair",
+          frame == start.glv().negate() and total.inverse().frame(frame) == start
+          and total.inverse().navigator(nav) == start.navigator()
+          and total.inverse().point_pair(E, *pair) == original_pair)
+
+    twist = E.quarter_turn_twist()
+    C = twist.split_curve
+    A = next(pt for x in range(E.p) if (pt := twist.point_from_x(twist.F([x, 1]))))
+    fixed = twist.to_fixed_pair(A)
+    B = R(HJ)
+    X, Y = B.point_pair(C, *fixed)
+    check("R_j reverses the quarter-turn fixed-pair orientation",
+          B*J == J.inverse()*B and Y == C.mul(-1, C.frobenius(X))
+          and C.frobenius(Y) == X
+          and twist.from_fixed_pair(B.inverse().point_pair(C, X, Y)) == A)
+
+
+def exercise_metrics():
+    """Check both quadratic forms, the D6 profile and the chord construction."""
+    from collections import Counter
+    from draft.cell import IDENTITY, J, SIGMA, TAU, LatticeAction, StarProfile, cell_symmetries
+    from draft.hurwitz import HURWITZ_UNITS
+
+    print("=== oriented Hurwitz metrics ===")
+    both, swap = ("minus", "plus"), ("plus", "minus")
+    cell = cell_symmetries()
+    star = {LatticeAction.word(*([TAU]*n), s)
+            for n in range(6) for s in (IDENTITY, SIGMA)}
+    check("24 cell maps preserve both forms, 1128 preserve only h-",
+          Counter(g.metric_action() for g in cell) == {both: 24, ("minus", None): 1128})
+    check("D6 preserves both at +/-I and exchanges them at +/-sigma1",
+          {g for g in star if g.metric_action() == both} == {IDENTITY, J*J}
+          and {g for g in star if g.metric_action() == swap} == {SIGMA, J*J*SIGMA}
+          and sum(g.metric_action() == (None, None) for g in star) == 8)
+    check("the 24 vertices split into two twelve-element shells",
+          Counter(q.metrics() for q in HURWITZ_UNITS) == {(1, 1): 12, (1, 3): 12})
+    U = Torus().U
+
+    def identities(z):
+        q = Hurwitz.from_z12(z)
+        u, v = q.eis_coords()
+        m = q.metrics()
+        return (m.energy == u.norm() + v.norm() and m.area == u.a*v.b - u.b*v.a
+                and m.cyclotomic_norm() == z.norm()
+                and m.pell_step() == Hurwitz.from_z12(U*z).metrics()
+                and StarProfile.measure(q).gram() == (u.norm(), v.norm(), u.conj()*v))
+
+    check("Pell transport, signed area and Gram recovery",
+          identities(U**180) and all(identities(Z12(*c)) for c in itertools.product(range(-2, 3), repeat=4)))
+
+    E = Curve.toy(79, 3)
+    P = (34, 26)
+    for Q in [(9, 69), (12, 54)]:
+        profile = StarProfile.chord(E, P, Q)
+        print(f"  {Q}: {profile}, slope={profile.slope(E)}, sum={E.add(P, Q)}")
+
+    def via_profile(curve, P, Q):
+        if P is None or Q is None:
+            return Q if P is None else P
+        profile = StarProfile.chord(curve, P, Q)
+        if profile.gram()[0] == 0:
+            return None
+        slope = profile.slope(curve)
+        x = (slope*slope - P[0] - Q[0]) % curve.p
+        return x, (slope*(P[0]-x) - P[1]) % curve.p
+
+    for curve in (E, Curve.toy(7, 1)):
+        points = [None, *curve.all_points()]
+        check(f"chord and tangent sums on all {len(points)**2} ordered pairs at p={curve.p}",
+              all(via_profile(curve, P, Q) == curve.add(P, Q)
+                  for P in points for Q in points))
+
+
+def exercise_chord():
+    """Compare all candidate sets with independent enumeration of actual sums."""
+    from collections import Counter, defaultdict
+    from draft import Chord, StarProfile, alignment
+
+    print("=== following a chord from independent point profiles ===")
+    for E in (Curve.toy(7, 1), Curve.toy(79, 3)):
+        points = E.all_points()
+        profiles = {P: StarProfile.point(E, P) for P in points}
+        fibers = defaultdict(set)
+        for P, f in profiles.items():
+            fibers[f].add(P)
+        check(f"p={E.p} ray intersections recover every profile fiber",
+              all(set(f.points(E)) == pts for f, pts in fibers.items()))
+
+        outcomes = Counter()
+        aligned = Counter()
+        for f, g in itertools.product(fibers, repeat=2):
+            expected = set(itertools.product(fibers[f], fibers[g]))
+            chords = Chord.candidates(E, f, g)
+            assert {(ch.P, ch.Q) for ch in chords} == expected
+            outcomes[len({ch.sum_point for ch in chords})] += 1
+            groups = defaultdict(set)
+            for ch in chords:
+                assert ch.sum_point == E.add(ch.P, ch.Q)
+                groups[alignment(E, ch.P, ch.Q)].add(ch)
+                if ch.third is not None:
+                    assert E.on_curve(ch.third)
+                    assert all((y-ch.slope*x) % E.p == ch.offset
+                               for x, y in (ch.P, ch.Q, ch.third))
+            for r, group in groups.items():
+                assert set(Chord.candidates(E, f, g, ratio=r)) == group
+                if len(group) > 1:
+                    assert all((ch.P[0]**3-ch.Q[0]**3) % E.p == 0 for ch in group)
+                aligned[len({ch.sum_point for ch in group})] += 1
+        print(f"  p={E.p} distinct sums per input: {dict(outcomes)}, aligned: {dict(aligned)}")
+
+    check("p=79 counts of distinct sums before and after alignment",
+          outcomes == {1: 7056, 2: 1008, 3: 12, 4: 24} and aligned == {1: 9150, 2: 30})
+    branches = Chord.candidates(E, profiles[22, 12], profiles[25, 67], ratio=55)
+    left, right = branches
+    check("both endpoint lifts differ by the same Eisenstein unit",
+          all((1+W)*E.lift(x) == E.lift(y)
+              for x, y in zip(left.P + left.Q, right.P + right.Q)))
+    check("same direction profile and slope, distinct parallel chords and sum profiles",
+          len({ch.profile for ch in branches}) == 1 and {ch.slope for ch in branches} == {71}
+          and {ch.offset for ch in branches} == {30, 21}
+          and len({profiles[ch.sum_point] for ch in branches}) == 2)
+    for ch in branches:
+        following, = ch.follow(profiles[34, 26])
+        assert following.sum_point == E.add(ch.sum_point, (34, 26))
+        print(f"  {ch.P}, {ch.Q} -> y={ch.slope}x+{ch.offset} -> third {ch.third}"
+              f" -> sum {ch.sum_point} -> add (34,26) -> {following.sum_point}")
+
+
+def exercise_chord_frame():
+    """Independent group, plane and line-pencil actions on a marked chord."""
+    from draft import ChordFrame, ChordState, Line, StarProfile
+    from draft.cell import J, TAU, SIGMA, IDENTITY, LatticeAction
+    from draft.point_relations import neg
+
+    print("=== oriented chord frames ===")
+    E = Curve.toy(79, 3)
+    P, Q = (22, 12), (25, 67)
+    start = ChordFrame(E, P, Q)
+    minus = J*J
+    cycle, swap = minus*TAU, minus*SIGMA
+    star = {LatticeAction.word(*([TAU]*n), s)
+            for n in range(6) for s in (IDENTITY, SIGMA)}
+    R = start.third
+    triples = set(itertools.permutations(start.triple))
+    triples |= {tuple(neg(E, p) for p in t) for t in triples}
+    check("D6 gives the six orders and their six reflections",
+          {start.apply(g).triple for g in star} == triples and len(triples) == 12
+          and start.apply(cycle).triple == (Q, R, P)
+          and start.apply(swap).triple == (Q, P, R)
+          and start.apply(cycle).parameter == pow(1-start.parameter, -1, E.p))
+    check("J switches the addition chord to a difference chord",
+          start.apply(J).triple == (Q, neg(E, P), E.add(P, neg(E, Q))))
+
+    for g in (*star, J, J*TAU):
+        line = start.line.transport(E, g)
+        m = g.as_move()
+        a, b, c, d = map(E.ev, (m.a, m.b, m.c, m.d))
+        assert all(line.contains(E, ((a*x+b*y) % E.p, (c*x+d*y) % E.p))
+                   for x, y in start.triple)
+    check("dual coordinate shear and signed group shear give different lines",
+          start.line.transport(E, J*TAU) == Line(43, 78, 56)
+          and start.apply(J*TAU).line == Line(5, 78, 21))
+
+    state = start.state()
+    states = set()
+    for n, f in enumerate(start.walk(E.order)):
+        assert state.resolve(E, Q) == f and f.state() == state
+        assert f.P == E.add(P, E.mul(n, Q)) and f.Q == Q
+        assert f.apply(TAU).apply(J) == f.apply(J*TAU)
+        assert all(f.line.contains(E, value) for value in f.triple)
+        if f.quaternion is not None:
+            assert f.frame.vector == f.quaternion.eis_coords()
+            assert f.profile == StarProfile.measure(f.quaternion)
+        if n < 6:
+            print(f"  {n} P={f.P} R={f.third} line={f.line} lambda={f.parameter} "
+                  f"branch={state.branch} metrics={tuple(f.profile.initial)} scale={f.frame.s}")
+        states.add(state)
+        state = state.advance(E, Q)
+    check("97 distinct states and return to the initial frame",
+          f == start and len(states) == 97
+          and {ChordState(None, 0), ChordState(None, 1)} <= states)
+    check("one slope can have two different successor slopes",
+          ChordState(71, 0).advance(E, Q).slope != ChordState(71, 1).advance(E, Q).slope)
+
+    for curve in (Curve.toy(7, 1), Curve.toy(7, 3)):
+        points = [None, *curve.all_points()]
+        for p, q in itertools.product(points, repeat=2):
+            f = ChordFrame(curve, p, q)
+            assert f.third == neg(curve, curve.add(p, q))
+            assert all(f.line.contains(curve, value) for value in f.triple)
+            assert f.apply(cycle).triple == (q, f.third, p)
+            if q is not None:
+                s = f.state()
+                assert s.resolve(curve, q) == f
+                assert s.advance(curve, q).resolve(curve, q) == f.apply(J*TAU)
+    check("the tangent at infinity is Z=0", ChordFrame(E, None, None).line == Line(0, 0, 1))
+
+
+def exercise_chord_chart():
+    """The same walk on signed pairs, chord slopes and centered abscissae."""
+    from draft import ChordChart, ChordFrame, ChordState
+    from draft.cell import SIGMA, TAU
+    from draft.point_relations import neg
+
+    print("=== centered chord chart ===")
+    E, Q = Curve.toy(79, 3), (25, 67)
+    chart = ChordChart.at(E, Q)
+    start = ChordFrame(E, (22, 12), Q)
+    check("the two sheets over slope 71 are opposite centered points",
+          chart.H == (36, 72) and chart.to_x(71) == 70
+          and chart.centered(ChordState(71, 1)) == (70, 8)
+          and chart.centered(ChordState(71, 0)) == (70, 71))
+    check("vertical and centered infinity exchange with finite values",
+          chart.to_x(None) == 36 and chart.to_slope(36) is None
+          and chart.to_x(52) is None and chart.to_slope(None) == 52)
+    prev = ChordFrame(E, E.add(start.P, neg(E, Q)), Q).state().slope
+    current = start.state().slope
+    for n, frame in enumerate(start.walk(E.order)):
+        U = E.add(frame.P, chart.H)
+        state = frame.state()
+        assert current == state.slope and chart.state(U) == state
+        assert chart.from_slopes(prev, current) == chart.centered(state) == U
+        assert chart.centered(frame.apply(SIGMA*TAU).state()) == neg(E, U)
+        if n < 5:
+            print(f"  {n} P={frame.P} slopes=({prev}, {current}) U={U} branch={state.branch}")
+        prev, current = current, chart.next_slope(prev, current)
+    check("centered differential addition closes the 97-step walk", (prev, current) == (71, 5))
+
+
+def exercise_chord_motion():
+    """Compile a fixed stride and compare with forward and reversed chord walks."""
+    from draft import ChordChart, ChordMotion, ChordState
+    from draft.eisenstein import ONE
+
+    E, Q = Curve.toy(79, 3), (25, 67)
+    C = ChordChart.at(E, Q)
+    step = ChordMotion.advance(C)
+    flip = ChordMotion(C, -ONE)
+    rotate = ChordMotion(C, W)
+    block = step.power(17)
+    print("=== centered chord motions ===")
+    check("reversal conjugates a stride to its inverse",
+          flip*block*flip == block.inverse() == ChordMotion.advance(C, -17))
+    check("three translated cubic rotations cancel",
+          (step*rotate).power(3) == ChordMotion(C))
+    check("opposite sheets over slope 71 land at slopes 64 and 74",
+          block.on_slopes(0, 71) == (4, 64)
+          and block.on_state(ChordState(71, 0)) == ChordState(74, 1))
+    for U in [None, *E.all_points()]:
+        state = C.state(U)
+        expected = state
+        for _ in range(17):
+            expected = expected.advance(E, Q)
+        assert block.on_state(state) == expected
+        assert block.inverse()(block(U)) == U
+        assert (rotate*block)(U) == rotate(block(U))
+        assert (step*rotate).power(-1)(U) == (step*rotate).inverse()(U)
+    check("one whole orbit cancels", step.power(E.order) == ChordMotion(C))
+
+
+def exercise_relative_motion():
+    """Endpoint displacements, unknown unit actions and chord observations."""
+    from draft import ChordChart, ChordFrame, ChordMotion, Motion
+    from draft.eisenstein import ONE, UNITS
+    from draft.point_relations import neg
+
+    print("=== relative motion ===")
+    E = Curve.toy(79, 3)
+    P, R = E.point(22, 12), E.point(30, 71)
+    Q = (25, 67)
+    C = ChordChart.at(E, Q)
+    t = Motion.between(P.frame(), R.net())
+    check("relative translation agrees with the known 17-step stride",
+          t.offset == (47, 39) == E.mul(17, Q) and t(P) == R.xy()
+          and t.inverse()(R) == P.xy() and t == Motion.between(P, R))
+    check("the displacement has a faithful frame and oriented metrics",
+          t.frame().xy() == t.displacement(P) == t.offset
+          and t.frame().vector == t.quaternion().eis_coords()
+          and t.metrics() == (21, 23))
+    A, B = E.add(P.xy(), Q), E.add(R.xy(), Q)
+    check("changing origin preserves pure translations",
+          Motion.between(A, B, curve=E) == t)
+    check("one correspondence admits six motions, a second selects the translation",
+          len(Motion.candidates(P, R)) == 6
+          and Motion.from_correspondences((P, R), (A, B)) == t)
+
+    for g in Motion.candidates(P, R):
+        assert g(P) == R.xy() and g.inverse()(R) == P.xy()
+        assert g.displacement(P) == t.offset
+        assert Motion.from_correspondences((P, R), (A, g(A))) == g
+        centered = g.in_chart(C)
+        assert centered.to_motion() == g
+        assert centered.on_state(ChordFrame(E, A, Q).state()) == ChordFrame(E, g(A), Q).state()
+        assert g.power(-1) == g.inverse() and g.compose(g.inverse()) == Motion(E)
+
+    s, r = ChordFrame(E, P.xy(), Q).state(), ChordFrame(E, R.xy(), Q).state()
+    check("four unoriented candidates collapse to one oriented translation",
+          {m.offset for m in ChordMotion.translations(C, s.slope, r.slope)}
+          == {(47, 39), (50, 5), (50, 74), (47, 40)}
+          and ChordMotion.between(C, s, r) == t.in_chart(C))
+    identity = Motion.between(P, P)
+    check("zero displacement is the group identity with no affine lift",
+          identity == Motion(E) and identity.frame().xy() is None
+          and identity.metrics() is None and identity.symmetries() == tuple(UNITS))
+
+    small = Curve.toy(7, 1)
+    pts = [None, *small.all_points()]
+    for x, y in itertools.product(pts, repeat=2):
+        d = Motion.between(x, y, curve=small)
+        assert d(x) == y and d.offset == small.add(y, neg(small, x))
+        matches = Motion.candidates(x, x, (y, y), curve=small)
+        assert tuple(g.unit for g in matches) == d.symmetries()
+        for z in pts:
+            assert Motion.between(y, z, curve=small) * d == Motion.between(x, z, curve=small)
+    check("two-torsion and three-torsion can leave ambiguous units",
+          {len(Motion(small, ONE, x).symmetries()) for x in pts} == {1, 2, 3, 6})
+
+    def rejected(fn, message):
+        try:
+            fn()
+        except ValueError as exc:
+            return message in str(exc)
+        return False
+
+    check("reject inconsistent, ambiguous, off-curve and mixed-curve observations",
+          rejected(lambda: Motion.from_correspondences((P, R), (P, P)), "inconsistent")
+          and rejected(lambda: Motion.from_correspondences((P, R)), "ambiguous")
+          and rejected(lambda: Motion.between(P, (0, 0)), "off the curve")
+          and rejected(lambda: Motion.between(P, small.point(0, 1)), "different curve")
+          and rejected(lambda: t * Motion(small), "same curve"))
 
 
 def exercise_torus():
@@ -633,6 +1070,14 @@ if __name__ == "__main__":
     exercise_counting(Ec, "toy F_7 (b=4, pi = 3+w)")
     exercise_extension(Ec, "toy F_7")
     exercise_torus()
+    exercise_hurwitz()
+    exercise_cell()
+    exercise_metrics()
+    exercise_chord()
+    exercise_chord_frame()
+    exercise_chord_chart()
+    exercise_chord_motion()
+    exercise_relative_motion()
     exercise_matrix_order()
 
     # secp256k1: G and its CM images (GLV orbit, negation) -- still no scalar

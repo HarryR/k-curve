@@ -1,0 +1,96 @@
+<div id="phase-difference-117">
+  <style>
+    #phase-difference-117 {display:grid;gap:calc(var(--font-size-base)*.75)}
+    #phase-difference-117 .clocks {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+    #phase-difference-117 .dial {width:100%;display:block;aspect-ratio:1}
+    #phase-difference-117 .key {display:inline-block;width:.72em;height:.72em;margin-right:.35em}
+    #phase-difference-117 .source {background:var(--viz-series-1);border-radius:50%}
+    #phase-difference-117 .partner {background:var(--viz-series-2);transform:rotate(45deg)}
+    #phase-difference-117 .gap {background:var(--viz-series-3);height:.2em;vertical-align:middle}
+    #phase-difference-117 .clocks output {display:block}
+  </style>
+  <h2>Three circular phases</h2>
+  <div class="viz-controls">
+    <label class="form-label">Source and companion
+      <select class="form-select">
+        <option value="0">14 → 13 · First visit</option>
+        <option value="1" selected>14 → 36 · Closest</option>
+        <option value="2">14 → 51 · Second visit</option>
+        <option value="3">28 → 72 · Both doubled</option>
+        <option value="4">28 → 49 · Closest after doubling</option>
+      </select>
+    </label>
+  </div>
+  <div class="viz-row text-small">
+    <span><span class="key source"></span>Source</span>
+    <span><span class="key partner"></span>Companion</span>
+    <span><span class="key gap"></span>Difference in turns</span>
+  </div>
+  <div class="clocks tabular-nums">
+    <div>s<svg class="dial" role="img" viewBox="-105 -105 210 210"></svg><output></output></div>
+    <div>t<svg class="dial" role="img" viewBox="-105 -105 210 210"></svg><output></output></div>
+    <div>s − t<svg class="dial" role="img" viewBox="-105 -105 210 210"></svg><output></output></div>
+  </div>
+  <div class="tabular-nums" aria-live="polite"></div>
+  <script>
+  (()=>{
+    const root=document.getElementById('phase-difference-117');
+    const select=root.querySelector('select'), status=root.querySelector('[aria-live]');
+    const dials=Array.from(root.querySelectorAll('.dial')), labels=root.querySelectorAll('output');
+    const cases=[[14,13],[14,36],[14,51],[28,72],[28,49]];
+    const xy=(r,t)=>[r*Math.sin(2*Math.PI*t),-r*Math.cos(2*Math.PI*t)];
+    const wrap=t=>t-Math.round(t);
+    const base=[90,68,46].map(r=>'<circle r="'+r+'" fill="none" stroke="currentColor" opacity=".2" stroke-width="1.7"/>').join('')+
+      Array.from({length:12},(_,i)=>'<line y1="-84" y2="-96" stroke="currentColor" stroke-width="2" opacity=".35" transform="rotate('+30*i+')"/>').join('')+
+      '<line y1="-40" y2="-99" stroke="currentColor" stroke-width="2"/>';
+    function draw(svg,x,y,d){
+      const [sx,sy]=xy(90,x),[tx,ty]=xy(68,y),[dx,dy]=xy(46,d);
+      svg.innerHTML=base+
+        '<circle cx="'+sx+'" cy="'+sy+'" r="8" fill="var(--viz-series-1)"/>'+
+        '<rect x="-7" y="-7" width="14" height="14" transform="translate('+tx+' '+ty+') rotate(45)" fill="var(--viz-series-2)"/>'+
+        '<path d="M0 -46 A46 46 0 0 '+(d>0?1:0)+' '+dx+' '+dy+'" fill="none" stroke="var(--viz-series-3)" stroke-width="7"/>'+
+        '<line x2="'+dx+'" y2="'+dy+'" stroke="var(--viz-series-3)" stroke-width="4" stroke-linecap="round"/>'+
+        '<circle r="4" fill="var(--viz-series-3)"/>';
+    }
+    let current,frame;
+    function render(index,animate){
+      select.value=String(index);
+      const [k,a]=cases[index], next=[];
+      for(let i=0;i<3;i++){
+        const x=([-11,-3,-8][i]*k%97+97)%97, y=([-10,-3,-7][i]*a%79+79)%79;
+        const n=x*79-y*97, gap=n-7663*Math.round(n/7663);
+        next.push([x/97,y/79,gap/7663]);
+        labels[i].textContent=(gap<0?'−':'+')+Math.abs(gap)+'/7663';
+        dials[i].setAttribute('aria-label',['s','t','s minus t'][i]+', source '+x+'/97, companion '+y+'/79, difference '+gap+'/7663 turns');
+      }
+      const norm=Math.round(7663*next.reduce((v,row)=>v+row[2]**2,0)/2);
+      status.textContent='Squared distance · '+norm+'/7663';
+      cancelAnimationFrame(frame);
+      const from=current, start=performance.now();
+      const smooth=animate&&from&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function tick(time){
+        const t=smooth?Math.min(1,Math.max(0,(time-start)/320)):1, f=t*t*(3-2*t);
+        current=t===1?next:next.map((row,i)=>row.map((v,j)=>from[i][j]+f*(j===2?v-from[i][j]:wrap(v-from[i][j]))));
+        dials.forEach((svg,i)=>draw(svg,...current[i]));
+        if(t<1)frame=requestAnimationFrame(tick);
+      }
+      tick(start);
+    }
+    function restore(state){
+      const i=state?.privateContent?.index;
+      render(Number.isInteger(i)&&i>=0&&i<cases.length?i:1,false);
+    }
+    select.addEventListener('change',()=>{
+      const index=Number(select.value);
+      render(index,true);
+      const [source,companion]=cases[index];
+      window.openai?.setWidgetState?.({modelContent:{source,companion},privateContent:{index}}).catch(()=>{});
+    });
+    window.addEventListener('openai:set_globals',e=>{
+      const g=e.detail?.globals;
+      if(g&&'widgetState' in g)restore(g.widgetState);
+    });
+    restore(window.openai?.widgetState);
+  })();
+  </script>
+</div>

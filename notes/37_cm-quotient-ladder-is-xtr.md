@@ -49,9 +49,12 @@ locus, but not as the clean Montgomery step.
 
 ## Where the clean ladder lives: XTR on `S`
 
-With `t=e(P,Q)`, `q=p²`, `s=S(P)`, the trace `S_n=S([n]P)=Tr(t^n)=t^n+t^{np⁴}+t^{np⁸}` is
-the **power-sum sequence of the fixed cubic** `X³−sX²+s^qX−1` (roots `t,t^{p⁴},t^{p⁸}`).
-Newton's identities then force the **linear** 3-term recurrence (verified)
+Use the relative XTR setup of [Note 35](35_decisional-orbit-fingerprint.md).
+With pairing value `t`, trace `s`, and marked order-three action `σ`,
+the trace `S_n=S([n]P)=Tr(t^n)` is the **power-sum sequence of
+the cubic** `X³−sX²+ι(s)X−1`, with roots `t,σ(t),σ²(t)`.
+Write `c^q=ι(c)` for the XTR involution in the formulas below.
+Newton's identities give the linear recurrence
 
 ```
 S_n = s·S_{n−1} − s^q·S_{n−2} + S_{n−3} ,     S₀=3, S₁=s, S₂=s²−2s^q,
@@ -66,7 +69,8 @@ c_{2n+1} = c_{n+1}·c_n − c₁·c_n^q + c_{n−1}^q
 c_{2n−1} = c_{n−1}·c_n − c₁^q·c_n^q + c_{n+1}^q
 ```
 
-So scalar multiplication on the CM quotient is `O(log m)` in `F_{p⁴}` — Lenstra–Verheul's
+So scalar multiplication on the CM quotient takes `O(log m)` operations in the fixed
+trace field — Lenstra–Verheul's
 algorithm exactly. The reason `S` linearizes and `y` does not: `S` is the trace of a
 Galois orbit that scales **multiplicatively** under `[n]` (`t↦t^n`), so `[n]` becomes
 exponentiation handled by a Lucas-type linear recurrence; the `y`-coordinate is an

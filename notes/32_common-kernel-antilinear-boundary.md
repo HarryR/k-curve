@@ -92,6 +92,51 @@ ECDLP-equivalent. The one firm, unifying statement is structural: **navigation a
 the torus "missing half" are the mod-`ℓ` and lattice shadows of a single rank-1
 `O_K`-module whose conjugate prime is reachable only off the `O_K`-linear subalgebra.**
 
+## Cross-line verification and the search tree
+
+Fix a matched generator pair $(G,H)\in G_1\times G_2$ with
+$z=e(G,H)$ of prime order $\ell$. For $P=[a]G$ and $Q=[b]H$,
+
+$$
+e(P,H)=z^a,\qquad e(G,Q)=z^b.
+$$
+
+Equality verifies $a=b$. Equality of sextic orbit labels
+verifies $b\in\mu_6 a$. This detects a cross-line relation
+between supplied points. It also verifies a proposed point on
+one line against a given point on the other. The matching
+depends on the chosen anchors.
+
+On either prime-order line, pairing against a nonzero point of
+the opposite line gives an injective character. Probes on the
+same opposite line only power the first character. In the
+target subgroup, raising to an exponent coprime to $\ell$
+permutes the values, and raising to a multiple of $\ell$
+collapses them all. These operations supply no hierarchy of
+smaller kernels. A supplied sextic label identifies an orbit
+of at most six possible source points, but mapping the
+target representatives back to source points still needs a
+reverse map across the pairing.
+
+A CF prefix tree has a short address for a known point.
+To navigate it from a cross-line observation, a branch must
+give a predicate on the available observation that tells
+whether the unknown source point can lie below that branch.
+The equality and orbit tests above apply to individual
+candidates and do not construct such a predicate.
+
+There is a restriction on a direct frequency implementation
+of such a predicate. Let $C\subset\mathbb Z/\ell$ be a
+nonempty candidate branch. If the exact membership indicator
+of $C$ uses $s$ additive Fourier characters, then
+$s|C|\ge\ell$. Indeed, the circulant matrix of its translates
+has rank $s$. Each row is supported on $|C|$ columns, and the
+supports of any row basis must cover all $\ell$ columns. The
+argument works over a field supporting the pairing roots of
+unity. As a candidate branch shrinks, exact membership can
+require more Fourier modes. This bounds that particular
+representation of the branch test.
+
 ## Reproducible example
 
 ```python

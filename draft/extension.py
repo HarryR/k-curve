@@ -263,9 +263,11 @@ def _r_sq(r: RElt, f: FpPoly, p: int) -> RElt:
 
 
 def division_polynomial(curve: Curve, m: int) -> FpPoly:
-    """The F_p polynomial (ascending coeffs) whose roots are the x-coordinates of
-    the m-torsion E[m]\\{O}: psi_m for odd m, psi_m/y for even m. Degree
-    (m^2-1)/2 (odd) or (m^2-4)/2 (even).
+    """Return psi_m for odd m or psi_m/y for even m, in ascending coefficients.
+
+    For m prime to p its roots are the finite E[m] abscissae, with the
+    E[2] abscissae excluded for even m. Degrees are (m^2-1)/2 and
+    (m^2-4)/2 respectively.
 
     j=0 ONLY (a = 0, y^2 = x^3 + b): the base psi_3, psi_4 and the ring f = x^3+b
     are the a=0 specialisations. This is deliberate -- the whole library is the
@@ -621,11 +623,20 @@ class ExtensionCurve(_J0Curve):
         return x * y ** p - x ** p * y
 
     def rational_torsion_x_count(self, m: int) -> int:
-        """How many of E[m]'s abscissae are F_{p^n}-rational: deg of
-        gcd(psi_m, X^{p^n} - X) over F_p[X]. Scalable (F_p[X], small degree,
-        binary exponentiation) -- this is the structural quantity that
-        group_structure(n) predicts, not a scan. Full E[m] is rational
-        (all m^2 points) iff this equals deg(psi_m) iff m | d1(n)."""
+        """Count roots of the division polynomial in this extension.
+
+        Prime-to-characteristic indices use the curve's norm/GCD count.
+        For even m prime to p this excludes the abscissae of E[2].
+        Rational abscissae can have ordinates in a larger extension.
+        """
+        if m < 1:
+            raise ValueError("torsion index must be positive")
+        if m % self.F.p:
+            return self.base.rational_torsion_x_count(m, self.n)
+        return self._rational_torsion_x_count_polynomial(m)
+
+    def _rational_torsion_x_count_polynomial(self, m: int) -> int:
+        """Count roots by a polynomial GCD, including when the characteristic divides m."""
         p = self.F.p
         g = division_polynomial(self.base, m)
         if len(g) <= 1:
@@ -636,10 +647,10 @@ class ExtensionCurve(_J0Curve):
         return len(_fp_trim(R)) - 1
 
     def torsion(self, m: int) -> list[tuple["Fqe", "Fqe"]]:
-        """The actual E[m]\\{O} points rational over F_{p^n}, as real coordinates
-        (toy scale: finds the F_q roots of psi_m, then lifts each with a sqrt).
-        Realizes the torsion that rational_torsion_x_count / group_structure
-        predict. Returns a list of (x, y) in F_{p^n}.
+        """Lift division-polynomial roots to points over F_{p^n}.
+
+        The result contains only roots with rational ordinates. For even m
+        prime to p, the polynomial also omits the nonzero 2-torsion.
 
         Scalable in log q (SEA-style): cost ~ deg(psi_m)^2 . n . log q field ops,
         so it is bounded by the torsion index m (deg psi_m ~ m^2/2) and the

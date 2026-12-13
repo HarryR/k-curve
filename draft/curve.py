@@ -76,6 +76,23 @@ def _module_structure(m: Eis) -> tuple[int, int]:
         return (0, 0)
     return (d1, m.norm() // d1)
 
+
+def _rational_torsion_x_count(pi: Eis, m: int, n: int) -> int:
+    """Count rational roots of psi_m for odd m and psi_m/y for even m."""
+    if m < 1 or m % pi.norm() == 0:
+        raise ValueError("torsion index must be positive and prime to the characteristic")
+    if n < 1:
+        raise ValueError("extension degree must be positive")
+    modulus = Eis(m)
+    frobenius = pow(pi, n, modulus)
+    fixed = eis_gcd(modulus, frobenius - ONE).norm()
+    negated = eis_gcd(modulus, frobenius + ONE).norm()
+    # The intersection is the rational m-torsion fixed by negation. Its
+    # contribution cancels when counting orbits on the union by Burnside.
+    excluded = 1 if m % 2 else eis_gcd(Eis(2), frobenius - ONE).norm()
+    return (fixed + negated) // 2 - excluded
+
+
 # SEC 2 prime Koblitz ("k1") curves
 CURVES = {
     "secp160k1": dict(
@@ -265,6 +282,8 @@ class Curve:
         x3, y2 = pow(x, 3, p), y * y % p
         f1, f2 = 1 + 3 * bt, 2 + bt
         den = (4 * y2 - 3 * (1 - bt) * x3) % p
+        if not den or not y:
+            return self.add(self.mul(2, P), self.mul(-1, self.phi(P)))
         xn = x * (-27 * x3 * x3 - 12 * f1 * f2 * x3 * y2 + 16 * f1 * y2 * y2) % p
         yn = y * (-81 * f1 * f2 * x3 * x3 * x3 + 756 * bt * x3 * x3 * y2
                   - 144 * f1 * x3 * y2 * y2 + 64 * y2 * y2 * y2) % p
@@ -280,6 +299,8 @@ class Curve:
         p, b, bt = self.p, self.b, self.beta
         den = ((4 + 3 * bt) * pow(x, 6, p) + 4 * (5 - 6 * bt) * b * pow(x, 3, p)
                + 16 * b * b) % p
+        if not den or not y:
+            return self.add(self.mul(3, P), self.mul(-1, self.phi(P)))
         xn = (bt * pow(x, 16, p) + (-336 - 199 * bt) * b * pow(x, 13, p)
               + (-480 - 1400 * bt) * b * b * pow(x, 10, p)
               + (-720 - 2672 * bt) * pow(b, 3) * pow(x, 7, p)
@@ -334,6 +355,15 @@ class Curve:
         """E(F_{p^n}) as invariant factors (d1, d2), d1 | d2, d1*d2 = #E.
         Cyclic iff d1 = 1 (our named prime-order curves, at n = 1)."""
         return _module_structure(ONE - self.pi ** n)
+
+    def rational_torsion_x_count(self, m: int, n: int = 1) -> int:
+        """Count E[m] abscissae in F_{p^n}, for m prime to p.
+
+        For even m the count excludes the abscissae of E[2], in keeping
+        with the division polynomial convention. The ordinates may be
+        defined over a larger field.
+        """
+        return _rational_torsion_x_count(self.pi, m, n)
 
     def twists(self) -> list["Twist"]:
         """The six sextic twists as Frobenius-level Twist objects (u in mu_6).
@@ -460,6 +490,10 @@ class Twist:
 
     def group_structure(self, n: int = 1):
         return _module_structure(ONE - self.pi ** n)
+
+    def rational_torsion_x_count(self, m: int, n: int = 1) -> int:
+        """Count the twist's rational torsion abscissae as in Curve."""
+        return _rational_torsion_x_count(self.pi, m, n)
 
     def common(self, other: "Twist", n: int = 1) -> int:
         """Number of points fixed by BOTH this twist and `other` over F_{p^n}:

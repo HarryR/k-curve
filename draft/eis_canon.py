@@ -40,6 +40,7 @@ from .eisenstein import Eis, ZERO, ONE, UNITS
 # A slope / homogeneous pair (p, q) of Eis, and a 2x2 CF-fold (A, B, C, D).
 Vec = tuple[Eis, Eis]
 Fold = tuple[Eis, Eis, Eis, Eis]
+IDENTITY_FOLD: Fold = (ONE, ZERO, ZERO, ONE)
 
 A1_SMALL = {Eis(2, 0), Eis(0, 2), Eis(-2, -2), Eis(1, -1), Eis(-1, 1)}   # 2, 2w, 2w^2, +-tau
 
@@ -86,13 +87,19 @@ def _cf_word(al: Eis, be: Eis) -> list[Eis]:
     return w
 
 
+def fold_step(fold: Fold, digit: Eis) -> Fold:
+    """Append one digit to an exact fold without repeating earlier steps."""
+    a, b, c, d = fold
+    return a * digit + b, a, c * digit + d, c
+
+
 def _fold(word: list[Eis]) -> Fold:
     """Product of [[a,1],[1,0]]; returns (A, B, C, D) = [[A,B],[C,D]].
     Slope = (A, C); previous convergent = (B, D)."""
-    A, B, C, D = ONE, ZERO, ZERO, ONE
-    for q in word:
-        A, B, C, D = A * q + B, A, C * q + D, C
-    return A, B, C, D
+    fold = IDENTITY_FOLD
+    for digit in word:
+        fold = fold_step(fold, digit)
+    return fold
 
 
 def _gcd(x: Eis, y: Eis) -> Eis:

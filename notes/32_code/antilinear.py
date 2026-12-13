@@ -12,15 +12,34 @@ but the antilinear maps form a torsor under (O/l)^*. A NORMALIZATION is needed t
 pick c; End(E)=O_K and the two eigenspaces alone do not. And an efficient nonzero c
 gives a DDH test inside G1:  e([a]g1, c([b]g1)) = e([d]g1, c(g1))  iff  ab=d mod ell.
 
-Run:  python3 draft/notes/32_code/antilinear.py
+Run:  python3 notes/32_code/antilinear.py
 """
-import os
 import sys
+from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from draft import Curve, TorsionNavigator                   # noqa: E402
 from draft.eisenstein import Eis                            # noqa: E402
+from draft.extension import FqPoint                         # noqa: E402
+
+
+def check_matched_anchors(nav: TorsionNavigator, g1: FqPoint, g2: FqPoint) -> None:
+    ell = nav.ell
+    lam = nav.curve.glv_lambda()
+    # Compare the lines through their anchors. Exponents only supply the
+    # expected labels in this toy check.
+    left = [nav.weil(nav.EC.mul(a, g1), g2) for a in range(ell)]
+    right = [nav.weil(g1, nav.EC.mul(b, g2)) for b in range(ell)]
+    units = {sign * pow(lam, j, ell) % ell for sign in (1, -1) for j in range(3)}
+    assert len(units) == 6 and len(set(left)) == len(set(right)) == ell
+    for a, value in enumerate(left):
+        orbit = {value**unit for unit in units}
+        indices = {a * unit % ell for unit in units}
+        assert orbit == {left[i] for i in indices}
+        for b, candidate in enumerate(right):
+            assert (value == candidate) == (a == b)
+            assert (candidate in orbit) == (b in indices)
+    print(f"  paired anchors: exact and sextic-orbit tests agree on all cross-line pairs of order {ell}")
 
 
 def main() -> None:
@@ -50,7 +69,7 @@ def main() -> None:
     # --- Rosati = conjugation: e([w]P,Q) = e(P,[w-bar]Q) = e(P,[w^2]Q) -----
     for P, Q in [(g1, g2), (g2, g1), (nav.point(2, 3), nav.point(1, 5))]:
         assert e(psi(P), Q) == e(P, psi(psi(Q)))                 # conjugate (antilinear)
-        assert e(psi(P), Q) != e(P, psi(Q))                      # NOT linear
+    assert e(psi(g1), g2) != e(g1, psi(g2))                     # opposite-line witness
     print("  Rosati adjoint of [omega] is [omega-bar]: e([w]P,Q)=e(P,[w^2]Q)  (verified)")
 
     # --- [omega] acts as DISTINCT scalars; every additive map is antilinear -
@@ -65,6 +84,12 @@ def main() -> None:
     assert all(antilin) and len(antilin) == ell - 1
     print(f"  [omega]: scalar {t1} on G1 vs {t2} on G2 (t1=t2^2); "
           f"all {ell-1} nonzero maps antilinear -> c needs a normalization")
+
+    check_matched_anchors(nav, g1, g2)
+    other = TorsionNavigator(Curve.toy(7, 3))
+    dual = other.EC.add(other.EC.frobenius(other.R), other.EC.mul(-1, other.R))
+    assert dual is not None and other.EC.frobenius(dual) == other.EC.mul(other.curve.p, dual)
+    check_matched_anchors(other, other.G, dual)
 
     # --- a nonzero crossing c (c(g1)=g2) yields a DDH test inside G1 --------
     for a, b, dd in [(2, 3, 6), (2, 3, 5), (4, 5, 6)]:

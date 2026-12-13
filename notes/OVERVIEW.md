@@ -73,12 +73,140 @@ the scalar.** Scoped precisely to the operation each excludes:
   honest about it: `TorsionNavigator.coords` decodes only via a **toy discrete-log table**
   (`symplectic.py`), usable at toy scale, not a polylog operation.
 
+## Round trips and recovery
+
+```mermaid
+flowchart LR
+    P["Marked curve point"] <--> F["Exact frame: word and scale"]
+    P -->|pair against the fixed dual| T["Pairing value"]
+    T <--> A["Ambient Fourier modes"]
+    A <--> M["Native XTRModes"]
+    M -->|drop the two weights| S["XTRTrace"]
+    S -->|factor the orbit cubic| O["Unordered target orbit"]
+    S -->|supply one nonzero native weight| M
+```
+
+Other checked round trips include base-point embedding and restriction;
+Gaussian framing in the marked quadratic model; and the quadratic twist
+point and its quarter-turn fixed pair. The field model or curve marking
+is part of each conversion. The return arrow for a base point is defined
+only on base-field points. [Extension points](../draft/extension.py) ·
+[Quarter-turn fixed pairs](../draft/quarter_turn.py)
+
+- A canonical CF direction with its exact scale gives the lifted point.
+  Keeping only the direction drops the scale. The $x$-only topograph
+  retains the abscissa and identifies the two signs of the ordinate.
+  [Frames](../draft/frame.py)
+- Ambient and native trace coordinates round-trip in the same marked
+  field model. The full modes preserve the pairing value. A trace alone
+  gives its unordered Frobenius orbit, with a singleton for the identity.
+  One retained nonzero weight can complete the other when the identity
+  $A_1A_2=S^2-3\iota(S)$ applies. [Trace recovery](55_aligned-trace-product.md)
+- For a nondegenerate fixed dual, pairing with it is injective on its
+  source line. The code has no efficient reverse point map. The scalar
+  coordinate decoder uses a toy discrete-log table. [Torsion coordinates](../draft/symplectic.py)
+
 ## Two faces: moves and transforms
 
 Every piece is a navigation **move** (49) or a harmonic **transform** (51): the frame's
 root-of-unity star + the nonlinear **CF descent** (transfer operator, 50); the torus's
 `U=π` **Hecke-angle** rotation (23/46/47) and `U=1+ζ` **Pell** automorphism (24); the
 **pairing** Heisenberg transform crossing `G₁↔G₂` with its CM resolvent `CMTrace`.
+
+Encode the Frobenius coefficients themselves as a CF direction to make two of
+these operations explicit. Folding modulo four gives the sextic phase of a
+four-torsion rank defect. Multiplication by an Eisenstein prime on the same
+directions has the prime's Hecke angular phase as an eigenvalue on angular
+observables. [Note 59](59_cf-frobenius-residue-and-sextic-modes.md) ·
+[Note 60](60_cf-angular-action-and-phase-statistics.md)
+
+The mod-two fold explains a strong near-terminal phase signal shared
+by matched prime and composite norms.
+[Note 61](61_partial-cf-fold-and-terminal-phase.md)
+
+The real CF transfer operator extended by that fold has a negative
+leading phase eigenvalue in finite grids. Rational words and both
+norm cohorts show the corresponding sign alternation over five lags.
+[Note 62](62_cf-fold-spectrum-and-hecke-moments.md)
+
+Point-operation order gives an exact obstruction to addition on a
+reduced frame. For a supplied prefix and scale, the missing-digit
+solver derives bounds from canonical height and the lift cell.
+Adjacent swaps give reversible moves on the catalogue of valid point
+frames. [Note 63](63_point-operations-and-reduced-frames.md) ·
+[Note 64](64_exact-cf-gap-recovery.md) ·
+[Note 65](65_cf-digit-swaps-and-hidden-scalars.md)
+
+The joint Fourier moment on additive triangles measures phase
+coherence on whole toy point groups. [Note 66](66_joint-fourier-phase-on-additive-triangles.md)
+
+Projective residues give exact multi-level jumps for a supplied
+catalogue of CF blocks. The later experiments test whether public
+labels learned from seeds can route new group descendants and whether
+local transition sets remain selective through two child moves.
+[Note 67](67_sparse-projective-residue-trees.md) ·
+[Note 68](68_routing-seed-generated-descendants.md) ·
+[Note 69](69_local-residue-transitions.md)
+
+For a seed-generated radix tree, a Semaev polynomial gives an exact
+exclusion for signed source branches after checking the remaining
+candidates. In the pairing target, a geometric interval product gives
+a single whole-block emptiness test. Its evaluation cost still grows
+with the interval. [Note 70](70_exact-block-exclusions.md)
+
+Canonical lift boxes can be enumerated locally around seeds. On toy
+radix trees, transporting their occupied cells through a whole block
+gives a selective certified cover. Replacing intermediate images by
+entire cells or using a single coordinate envelope loses selectivity.
+[Note 71](71_lift_region_transport.md)
+
+A known-scalar anchor inside a lift box gives signed relative offsets
+from fixed-dual pairing ratios. Bounded lookup finds the shortest
+cover for a proposed stride or certifies that the length cap excludes
+it. A square-root length cap yields fourth-root lookup work for a
+small supplied box and stride set. [Note 72](72_anchored_strided_covers.md)
+
+For signed lifts on a common model, the reduced denominator records how
+many cubic folds or doublings occurred once the corresponding local
+pole is present. Its forced factor tightens the rational reconstruction
+window. Adding a known integral offset converts that pole into a
+congruence against the offset, giving an exact split on the lift where
+offset disks separate. Applying this to a public reduction still
+requires a certified height window for the translated family.
+[Note 73](73_cubic-fold-denominator-orders.md),
+[Note 74](74_reconstruction-with-a-denominator-factor.md),
+[Note 75](75_translating-a-folded-lift.md)
+
+The signed local window is a translated formal neighborhood. Its first
+displacement digit persists through the cubic folds, and two registered
+local residues turn relative sextic parity into an exact shell decision.
+A shared quartet resolves this parity after joint phase alignment. Equal
+signed public seeds can still have opposite local residues.
+[Note 76](76_shared-frame-sign-window.md)
+
+The relative sextic phase acts explicitly on the first two ternary
+digits. For a signed public query, a match to a shifted, registered
+orbit can certify both digits under a coefficient bound. With a fixed
+number of shifts and square-root-sized seed families, such matches
+cover at most square-root-inverse density. [Note 77](77_two-digit-shared-frame-routing.md)
+
+A compressed point label has a structural restriction under two affine
+child moves on a prime line. For a relative label, exact selectivity
+can instead be tested by asking whether its fibers preserve the branch
+template. The signed and sextic frames give different answers at
+successive levels. [Note 78](78_which-object-to-frame.md)
+
+A signed carry across a balanced cubic block separates unchanged
+descendants from those crossing a translated boundary. An aligned
+unit shift has sublinear boundary size. A low-digit sibling shift
+crosses the whole block on the lift. [Note 79](79_carries-and-block-boundaries.md)
+
+The signed CM subset sums give three hexagons in the public CF slope plane.
+Their relative sixth harmonics measure handedness and compose along cubic
+folds. Whether they constrain a scalar branch remains open.
+[Note 80](80_chirality-of-cm-subset-sums.md)
+
+The [feature extractor catalogue](feature_extractors/README.md) indexes the observations in Notes 71–80 by representation and by the evidence each requires.
 
 > **Note on the CF-depth constant (50).** The Pell *entropy* `log(2+√3)` is exact (both
 > expanding conjugates of `1+ζ₁₂` have modulus `√(2+√3)`). A *periodic* CF path realizes

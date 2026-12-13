@@ -9,40 +9,47 @@
 
 ## Headline
 
-The note-34 invariant coefficient, evaluated at a fixed dual point, **is the XTR trace
-representation** of the pairing value at embedding degree 12. That gives it (i) a precise
+The note-34 invariant coefficient, evaluated at a fixed dual point, is a **relative
+field trace** whenever the marked CM action on the pairing image agrees with
+an order-three Frobenius action. In the XTR setting it gives (i) a precise
 **decisional** use — exactly separating CM orbits in `G₁ = E(F_p)[ℓ]` — and (ii) genuine
 **arithmetic on the compressed quotient**: a third-order recurrence computes `S([m]P)`
 from `S(P)` alone in `O(log m)`, with no point, no pairing value, and no second pairing.
 Neither threatens a hardness assumption: every coefficient query is exactly simulable
 from one public pairing.
 
-## 1. The invariant coefficient is a relative field trace (`k=12`)
+## 1. The invariant coefficient is a relative field trace
 
-Fix `P∈G₁` and a nonzero `Q∈G₂`, write `t=e(P,Q)`, and set `q=p²`. Since `p` has order 12 mod `ℓ`,
-`p⁴` generates the order-3 subgroup of `F_ℓ^×`, so `{1,λ,λ²}={1,p⁴,p⁸}` (verified). Hence
-the invariant coefficient of note 34 is literally a Galois trace:
-
-```
-S(P) = 3·(W Π₀ δ_P)(Q) = t + t^λ + t^{λ²} = t + t^{p⁴} + t^{p⁸}
-     = Tr_{F_{p¹²}/F_{p⁴}}(t)   ∈  F_{p⁴}.
-```
-
-Because `ℓ ∣ q²−q+1`, this is exactly the finite-field configuration of **XTR**
-(Lenstra–Verheul): an order-`ℓ` element of the cyclotomic subgroup of `F_{q⁶}^×`,
-represented up to conjugacy by its trace in `F_{q²}=F_{p⁴}`. The orbit-separating cubic of
-note 35 (draft) is the **XTR polynomial**
+Fix `P∈G₁` and a nonzero `Q∈G₂`, and write `t=e(P,Q)`. Let
+`L` be the target field, `σ` the marked Frobenius generator of the
+order-three action on the pairing image, and `K=Fix(σ)`. When the CM
+eigenvalue on the source line generates that same action, the invariant
+coefficient from Note 34 is
 
 ```
-X³ − S·X² + S^q·X − 1 ,   roots {t, t^{p⁴}, t^{p⁸}}   (e₃=1, e₂=S^q).
+S(P) = 3·(W Π₀ δ_P)(Q) = t + t^λ + t^{λ²}
+     = t + σ(t) + σ²(t) = Tr_{L/K}(t).
 ```
 
-What the CM geometry adds is the **source interpretation**: the three target-field
-conjugates are the pairing images of three *actual curve points* `P, ψP, ψ²P` (`ψ=[ω]`).
-This structure only appears at `k=12`; note 34's `k=2` toy verifies the Fourier covariance
-but does **not** exhibit the degree-three field trace. (Verified on `toy(7,3)`: every
-`S(P)` is fixed by the `p⁴`-power, i.e. lands in `F_{p⁴}`, and the cubic vanishes on the
-three conjugates.)
+The cubic has coefficients from the orbit: its linear coefficient
+is the trace of `t⁻¹` when the relative norm is one. In the **XTR**
+setting, the trace field `K` has an involution `ι` induced by a field
+automorphism of `L` that sends the pairing value to its inverse
+up to orbit rotation. Thus the cubic is
+
+```
+X³ − S·X² + ι(S)·X − 1 ,   roots {t, σ(t), σ²(t)}.
+```
+
+In the finite-field implementation, an embedding degree `k` divisible
+by six gives `q=p^(k/6)`, `L=F_(q^6)`, `K=F_(q^2)`,
+`σ(t)=t^(q²)` and `ι(S)=S^q`. A prime-order pairing target of embedding
+degree `k` lies in the XTR cyclotomic subgroup since `ℓ ∣ q²−q+1`.
+The three conjugates are the pairing images of the marked orbit
+`P, ψP, ψ²P`. The relative order of the action determines the cubic.
+The example below checks one field choice. Note 34's Fourier covariance
+also applies in a setting where the marked orbit does not give this
+relative field trace.
 
 ## 2. Arithmetic on the quotient (the practical capability)
 
@@ -50,11 +57,11 @@ Let `s_m = S([m]P) = Tr(t^m)` and `s=s_1`. Applying the cubic to each conjugate 
 **XTR recurrence**
 
 ```
-s_{m+3} = s·s_{m+2} − s^q·s_{m+1} + s_m ,   s₀=3, s₁=s, s₂=s²−2s^q.
+s_{m+3} = s·s_{m+2} − ι(s)·s_{m+1} + s_m ,   s₀=3, s₁=s, s₂=s²−2ι(s).
 ```
 
 So **given only `S(P)` and a known integer `m`, you compute `S([m]P)` in `O(log m)`
-operations in `F_{p⁴}`** (power the companion matrix) — needing neither `P`, nor `t`, nor
+operations in the trace field `K`** (power the companion matrix) — needing neither `P`, nor `t`, nor
 another pairing. This is the capability the equality-only reading understated: the
 fingerprint supports an **operation after compression**. XTR develops specialized fast
 algorithms for exactly this ([XTR and Tori](https://eprint.iacr.org/2021/1659.pdf)).

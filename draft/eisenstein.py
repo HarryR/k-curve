@@ -44,12 +44,21 @@ class Eis:
 
     __rmul__ = __mul__
 
-    def __pow__(self, e: int) -> "Eis":
+    def __pow__(self, e: int, modulo: Optional[EisLike] = None) -> "Eis":
+        """Power by repeated squaring, optionally reducing modulo an ideal."""
+        if e < 0:
+            raise ValueError("negative exponents are unsupported for Eisenstein integers")
         r, x = Eis(1), self
+        if modulo is not None:
+            r, x = r % modulo, x % modulo
         while e:
             if e & 1:
                 r = r * x
+                if modulo is not None:
+                    r %= modulo
             x = x * x
+            if modulo is not None:
+                x %= modulo
             e >>= 1
         return r
 

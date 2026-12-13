@@ -4,8 +4,8 @@ it from the identity, take the norm.
 
 Z[zeta_12] is the compositum Z[omega].Z[i] (12 = lcm(4,6), phi(12) = 4), the
 honest rank-4 home where the hexagonal (mu_6) and square (mu_4) symmetries sit
-together inside mu_12 -- the 4-vs-6 reconciliation the D_4/Hurwitz square-metric
-lift could not provide. The minimal polynomial is Phi_12(x) = x^4 - x^2 + 1.
+together inside mu_12. On the Hurwitz lattice these act by left and right
+multiplication respectively (hurwitz.py). Phi_12(x) = x^4 - x^2 + 1.
 
 The automorphism is multiplication by the unit U = 1 + zeta. Its fixed-point
 group is
