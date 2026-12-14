@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two registers, one reading · Note 186</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#09151e;--surface:#0e202c;--edge:#29404e;--muted:#afc3ce;--ink:#f2f7fa;--fibre:#80e1c8;--a:#ffbf65;--b:#e3a3ff}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1140px,96%);margin:auto;padding:26px 10px 42px}
+header,.row,.controls,.legend,.transport{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
+header,.spread{justify-content:space-between}
+h1{font:normal clamp(29px,4.2vw,46px)/1.2 Georgia,serif;margin:6px 0 10px;letter-spacing:-.025em}
+h2{font-size:16px;font-weight:550;margin:0}
+p{margin:0;color:var(--muted)}
+.small,summary,label{font-size:13px;color:var(--muted)}
+.tag{font:12px ui-monospace,monospace;letter-spacing:.13em;color:var(--fibre);text-transform:uppercase}
+code,.numbers,.value{font-family:ui-monospace,'DejaVu Sans Mono',monospace}
+button,select,input{font:inherit;accent-color:var(--fibre)}
+button,select{min-height:39px;border-radius:7px;border:1px solid #3c5667;padding:7px 12px;background:#132a38;color:var(--ink);cursor:pointer}
+button:hover,select:hover{border-color:var(--fibre)}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true],.primary{color:#08241e;background:var(--fibre);border-color:var(--fibre)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.controls{margin:19px 0 0;gap:7px}
+.controls button{flex:auto;font-size:14px}
+.panel{border:1px solid var(--edge);border-radius:14px;background:var(--surface);margin:12px 0;overflow:hidden}
+.transport{padding:12px 16px;justify-content:space-between;border-bottom:1px solid var(--edge)}
+.transport label{display:flex;align-items:center;gap:8px}
+.transport .row{gap:6px}
+.transport button{min-width:40px}
+.legend{font-size:13px;margin:13px 18px 0;justify-content:center}
+.a{color:var(--a)}.b{color:var(--b)}.f{color:var(--fibre)}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px 0}
+figure{margin:0;min-width:0}
+figcaption{text-align:center}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1.45;cursor:grab;touch-action:pan-y}
+canvas:active{cursor:grabbing}
+.numbers{font-size:clamp(12px,1.22vw,15px);text-align:center;overflow-wrap:anywhere}
+.explain{padding:14px 20px;border-top:1px solid var(--edge);margin-top:15px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:15px;background:#122936}
+.explain strong{font-weight:550}
+.matrix{display:grid;grid-template-columns:auto auto;gap:3px 20px;position:relative;text-align:right;padding:4px 12px;font:15px/1.3 monospace}
+.matrix:before,.matrix:after{content:'';position:absolute;top:0;bottom:0;width:5px;border:1.5px solid var(--muted)}
+.matrix:before{left:0;border-right:0}.matrix:after{right:0;border-left:0}
+.data{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:12px 18px 16px}
+.value{font-size:22px;display:block;margin-top:2px}
+.sliders{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:16px 18px;border-bottom:1px solid var(--edge)}
+input[type=range]{width:100%;margin:8px 0 0;cursor:pointer}
+input[type=number]{width:115px;background:var(--bg);color:var(--ink);border:1px solid var(--edge);padding:5px;border-radius:5px}
+details{border-top:1px solid var(--edge);margin-top:20px;padding:12px 0}
+summary{cursor:pointer;color:var(--ink);font-size:15px}
+details p{margin:10px 0}
+a{color:var(--fibre)}
+#example{color:var(--ink)}
+#step{min-width:43px;text-align:center}
+#frame{width:18px;height:18px}
+#play{min-width:68px}
+@media(max-width:740px){main{padding:16px 5px}.plots{grid-template-columns:1fr;padding:10px 4px;gap:18px}figure{width:min(100%,500px);margin:auto}.data,.sliders{grid-template-columns:1fr;gap:10px}.data>div{display:flex;justify-content:space-between;align-items:center;gap:8px}.explain{grid-template-columns:1fr}.matrix{font-size:13px}.transport{gap:12px}.legend{gap:5px 10px}.value{font-size:18px}.controls button,select,button{min-height:44px}.transport .row{flex-wrap:wrap}.row{gap:8px}.numbers{font-size:13px}.tag{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="tag">186 &nbsp; / &nbsp; GL₂ on the Witt plane</div><span class="small" id="ring"></span></header>
+<h1>Two registers, one reading</h1>
+<p>Travel around the hole for <b>U</b> and around the tube for <b>E</b>. Start with the same U and two different values of E. Can the observer tell them apart?</p>
+<div id="modes" class="controls" role="group" aria-label="Choose a matrix"></div>
+<section class="panel">
+<div class="transport">
+<div class="row">
+<button id="back" aria-label="Previous step">−</button><output id="step"></output>
+<button id="next" aria-label="Next step">+</button><button id="play" class="primary">Play</button>
+<button id="home">Step 0</button></div>
+<label>Depth <select id="depth"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+<label><input type="checkbox" id="frame"> Move the observer with the state</label>
+</div>
+<div class="legend"><span class="f">━ Same starting U</span><span class="a">● Start A</span><span class="b">◆ Start B</span><span class="small">Drag either torus to rotate both</span></div>
+<div class="plots">
+<figure><figcaption><h2>Before · fixed U</h2></figcaption><canvas id="before" role="img" aria-label="Initial fibre and projected readings"></canvas><div class="numbers" id="pre"></div></figure>
+<figure><figcaption><h2 id="afterTitle"></h2></figcaption><canvas id="after" role="img" aria-label="Transformed fibre and projected readings"></canvas><div class="numbers" id="post"></div></figure>
+</div>
+<div class="explain">
+<div aria-live="polite"><strong id="result"></strong><p id="why"></p></div>
+<div class="row"><span class="small">Mᵏ =</span><div class="matrix" id="matrix"></div></div>
+</div>
+</section>
+<div class="row spread"><h2>How much of the initial E is visible?</h2><span id="row" class="numbers"></span></div>
+<section class="panel">
+<div class="data">
+<div><span class="small">Digits from start and current step</span><span id="digits" class="value"></span></div>
+<div><span class="small">Possible E values left</span><span id="left" class="value"></span></div>
+<div><span class="small">Digits from the entire trace</span><span id="history" class="value"></span></div>
+</div>
+<div class="sliders" style="border-top:1px solid var(--edge);border-bottom:0">
+<div><span class="row spread">Initial U <input id="uOut" type="number" min="0" aria-label="Exact initial U"></span><input id="u" type="range" aria-label="Initial U slider" min="0" value="1176"></div>
+<div><span class="row spread a">● Initial E for A <input id="aOut" type="number" min="0" aria-label="Exact initial E for A"></span><input id="a" type="range" aria-label="Initial E for A slider" min="0" value="1058"></div>
+<div><span class="row spread b">◆ Initial E for B <input id="bOut" type="number" min="0" aria-label="Exact initial E for B"></span><input id="b" type="range" aria-label="Initial E for B slider" min="0" value="5501"></div>
+</div>
+</section>
+<p id="example"></p>
+<details open><summary>Reading the geometry</summary>
+<p>Both tori show the same two-register space at different times. Each register is a residue modulo 97ʰ. These are two copies of the same ring, distinct from the two unequal-order curves in <a href="../111_code/paired-winding.html">note 111</a>.</p>
+<p>Mint marks follow the set of all initial E values at the chosen U. The rulers show the possible readings from that set. A circle and a diamond mark two actual states. A shared reading appears as a nested pair. The torus is drawn transparently so you can follow the rear of the tube.</p>
+<p id="sampling"></p>
+<p>The first row of Mᵏ gives the fixed reading aU + bE. The number of E values consistent with the initial and current readings is gcd(b, 97ʰ). With the observer carried along, its row changes by M⁻ᵏ and the reading stays U. The complete history includes the first step even if later readings coincide.</p>
+<p>Inputs are supplied numerical coordinates. This experiment does not derive a second register from a curve point. See <a href="../186_witt-gl2.md">the derivation in note 186</a>.</p>
+</details>
+</main>
+<script id="algebra">
+const P=97n, I=[1n,0n,0n,1n];
+const mod=(x,m)=>(x%m+m)%m;
+function pow(x,k,m){let y=1n;for(;k;k>>=1n,x=x*x%m)if(k&1n)y=y*x%m;return y}
+function mul([a,b,c,d],[e,f,g,h],m){return [a*e+b*g,a*f+b*h,c*e+d*g,c*f+d*h].map(x=>mod(x,m))}
+function power(A,k,m){let B=I;for(;k;k=Math.floor(k/2),A=mul(A,A,m))if(k%2)B=mul(B,A,m);return B}
+function act([a,b,c,d],u,e,m){return [mod(a*u+b*e,m),mod(c*u+d*e,m)]}
+function lost(b,h){let j=0;while(j<h&&b%P===0n){b/=P;j++}return j}
+function action(id,m){
+ const z=pow(35n,m/P,m);
+ const presets={L:[1n,0n,1n,1n],J:[0n,-1n,1n,0n],R:[0n,-1n,1n,-1n],
+ turn:[2n,-1n,1n,0n],CM:[z,0n,0n,z],weak:[1n,P,0n,1n],square:[1n+P,-P*P,1n,1n-P]};
+ return presets[id].map(x=>mod(x,m))
+}
+function experiment(id,h,k,carried){
+ const m=P**BigInt(h),M=action(id,m),A=power(M,k,m);
+ const [a,b,c,d]=A,inv=pow(mod(a*d-b*c,m),m-m/P-1n,m);
+ const row=carried?[mod(d*inv,m),mod(-b*inv,m)]:[1n,0n];
+ const effective=carried?[1n,0n]:[a,b];
+ const j=lost(effective[1],h);
+ return {m,M,A,row,effective,remaining:P**BigInt(j),current:h-j,history:carried||k===0?0:h-lost(M[1],h)}
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const moves={
+ L:['Shear L','U stays fixed while E advances by U.','Try the quarter-turn next. It exchanges the two axes with a sign.'],
+ J:['Quarter-turn J','A quarter-turn sends (U, E) to (−E, U).','Step twice. The second reading depends only on U, but the trace remembers the first turn.'],
+ R:['Third-turn R','The order-three rotation sends (U, E) to (−E, U−E).','Three steps close the orbit. Watch the current precision and the precision of the trace diverge.'],
+ turn:['Rotated shear','R L R⁻¹ sends (U, E) to (2U−E, U).','Switch on “Move the observer” to keep the same reading even as the fibre turns around the hole.'],
+ CM:['CM on both','Both registers scale by the same lifted cube root. The first never uses the second.','Compare with the third-turn. Applying a CM unit to each register is different from mixing them.'],
+ weak:['Mix by 97','The upper shear adds 97E to U on every step.','Compare with the conjugate at the same depth. Its mixing coefficient contains a second factor of 97.'],
+ square:['Conjugate','Conjugating L by the upper shear changes the first row to (98, −97²).','Try depth 2, then 3. At depth 2 the −97² term vanishes. Depth 3 reveals one digit of the original E.']
+};
+let id='turn',k=1,h=2,m=9409n,timer=null,yaw=0.28,config;
+const fmt=x=>x.toLocaleString('en-US'),signed=x=>x>m/2n?x-m:x;
+const colors=['#ffbf65','#e3a3ff'];
+for(const [key,[name]] of Object.entries(moves)){
+ const btn=document.createElement('button');btn.textContent=name;btn.dataset.mode=key;
+ btn.onclick=()=>{stop();id=key;k=1;render()};$('modes').append(btn);
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function step(n){stop();k=n;render()}
+$('back').onclick=()=>step(Math.max(0,k-1));$('next').onclick=()=>step(k+1);
+$('home').onclick=()=>{yaw=.28;step(0)};
+$('play').onclick=()=>{
+ if(timer){stop();return}
+ $('play').textContent='Pause';let count=0;
+ timer=setInterval(()=>{k++;render();if(++count===12)stop()},850);
+};
+for(const key of ['u','a','b']){
+ $(key).max=m-1n;
+ $(key).value=({u:1176,a:1058,b:5501})[key];
+ $(key+'Out').onchange=e=>{stop();$(key).value=String(Math.round(e.target.valueAsNumber||0));render()};
+ $(key).oninput=()=>{stop();render()};
+}
+$('frame').onchange=()=>{stop();render()};
+$('depth').onchange=()=>{
+ stop();h=Number($('depth').value);m=P**BigInt(h);
+ for(const key of ['u','a','b']){
+   const v=BigInt($(key).value);$(key).max=m-1n;$(key).value=mod(v,m);
+ }
+ render();
+};
+function marker(ctx,x,y,i,r=6){
+ ctx.beginPath();
+ if(i){ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath()}
+ else ctx.arc(x,y,r,0,Math.PI*2);
+ ctx.fillStyle=colors[i];ctx.fill();ctx.strokeStyle='#081622';ctx.lineWidth=1.6;ctx.stroke()
+}
+function draw(canvas,A,row,states,reads){
+ const width=canvas.getBoundingClientRect().width,height=width/1.45;
+ const dpi=Math.min(devicePixelRatio||1,2);
+ canvas.width=Math.round(width*dpi);canvas.height=Math.round(height*dpi);
+ const ctx=canvas.getContext('2d');ctx.scale(dpi,dpi);
+ const tau=Math.PI*2,scale=Math.min(width*.316,(height-64)/1.8),cy=(height-39)*.50,theta=.56;
+ function point(u,e){
+  const a=tau*u+yaw,b=tau*e,r=1+.36*Math.cos(b),x=r*Math.cos(a),z=r*Math.sin(a);
+  return [width/2+scale*x,cy+scale*(z*Math.sin(theta)-.36*Math.sin(b)*Math.cos(theta))];
+ }
+ function path(fn,count,color,weight){
+   ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.beginPath();
+   for(let i=0;i<=count;i++){const q=fn(i/count);if(i)ctx.lineTo(...q);else ctx.moveTo(...q)}
+   ctx.stroke()
+ }
+ for(let j=0;j<90;j++)path(e=>point(j/90,e),58,'#75afc727',.8);
+ for(let j=0;j<40;j++)path(u=>point(u,j/40),160,'#80bdd72e',.9);
+ for(let j=0;j<12;j++)path(e=>point(j/12,e),60,'#83c4e353',1);
+ const u=BigInt($('u').value),du=Number(signed(A[1])),de=Number(signed(A[3])),n=Number(m);
+ const [x0,y0]=act(A,u,0n,m).map(x=>Number(x)/n);
+ const sparse=Math.max(Math.abs(du),Math.abs(de))>6;
+ if(!sparse && n>100){
+  const curve=t=>point(x0+du*t,y0+de*t);
+  ctx.shadowColor='#48e9c5';ctx.shadowBlur=7;
+  path(curve,620,'#7aebcf',2.4);ctx.shadowBlur=0;
+ }else{
+  ctx.fillStyle='#80e1c8aa';
+  const count=Math.min(1601,n);
+  for(let i=0;i<count;i++){
+    const e=BigInt(Math.floor(i*n/count));
+    const [x,y]=act(A,u,e,m).map(v=>Number(v)/n);
+    ctx.beginPath();ctx.arc(...point(x,y),n===97?1.8:1,0,tau);ctx.fill()
+  }
+ }
+ const pts=states.map(v=>point(...v.map(w=>Number(w)/n)));
+ const close=Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1])<14;
+ for(let i=0;i<2;i++)marker(ctx,...pts[i],i,close?(i?5:10):7.8);
+ const start=23,end=width-23,sy=height-29;
+ const map=v=>start+(end-start)*Number(v)/n;
+ ctx.strokeStyle='#637f8d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(start,sy);ctx.lineTo(end,sy);ctx.stroke();
+ const b=mod(row[0]*A[1]+row[1]*A[3],m);
+ const g=P**BigInt(lost(b,h)),num=m/g;
+ ctx.fillStyle='#80e1c8';
+ if(num>BigInt(Math.floor(width/2)))ctx.fillRect(start,sy-1,end-start,2);
+ else for(let j=0n;j<num;j++)ctx.fillRect(map(reads[0]%g+j*g)-1,sy-4,2,8);
+ const same=Math.abs(map(reads[0])-map(reads[1]))<16;
+ reads.forEach((v,i)=>marker(ctx,map(v),sy,i,same?(i?5:10):7));
+ ctx.fillStyle='#afc3ce';ctx.font='12px system-ui';ctx.textAlign='left';ctx.fillText('0',start-3,height-5);
+ ctx.textAlign='center';ctx.fillText('Observer reading',width/2,height-5);
+ ctx.textAlign='right';ctx.fillText(fmt(m-1n),end+2,height-5);
+ canvas.setAttribute('aria-label','Observer readings A '+reads[0]+', B '+reads[1]+'. '+num+' distinct readings across the fibre.');
+ return sparse||n===97
+}
+function paint(){
+ const {A,row}=config,u=BigInt($('u').value);
+ const input=[$('a'),$('b')].map(el=>[u,BigInt(el.value)]);
+ const output=input.map(v=>act(A,...v,m));
+ const reads=output.map(([x,y])=>mod(x*row[0]+y*row[1],m));
+ const sparse=draw($('after'),A,row,output,reads);
+ draw($('before'),I,[1n,0n],input,[u,u]);
+ $('sampling').textContent=(sparse?'Dots show up to 1,601 sampled residues of the transformed fibre.':'Smooth curves join modular positions as a visual guide.')+' The readings and counts are exact. Angles use the fraction of the modulus, so changing depth rescales the picture. Decreasing depth discards upper digits.';
+ for(const [node,values] of [['pre',[u,u]],['post',reads]]){
+   $(node).innerHTML='<span class="a">● A = '+fmt(values[0])+'</span> &nbsp; <span class="b">◆ B = '+fmt(values[1])+'</span>'
+ }
+ $('result').textContent=(input[0][1]===input[1][1]?'Identical starts.':reads[0]===reads[1]?'The readings coincide.':'The readings separate.')+' ';
+}
+function render(){
+ const carried=$('frame').checked;
+ config=experiment(id,h,k,carried);
+ for(const b of $('modes').children)b.setAttribute('aria-pressed',String(b.dataset.mode===id));
+ $('ring').textContent='97^'+h+'  =  '+fmt(m)+' residues per register';
+ $('step').textContent='k = '+k;$('back').disabled=k===0;
+ $('afterTitle').textContent='After '+k+(k===1?' step':' steps')+' · '+moves[id][0];
+ for(const key of ['u','a','b']){$(key+'Out').max=m-1n;$(key+'Out').value=$(key).value;}
+ $('matrix').innerHTML=config.A.map(x=>'<span>'+signed(x)+'</span>').join('');
+ $('row').textContent='Observer row  ('+config.row.map(signed).join(', ')+')';
+ $('why').textContent=carried?'The inverse row cancels the action, so the observer still reads the initial U.':k?(k>1?'One step · ':'')+moves[id][1]:'Both markers start on the same circle of constant U.';
+ $('digits').textContent=config.current+' / '+h;
+ $('left').textContent=fmt(config.remaining);
+ $('history').textContent=config.history+' / '+h;
+ $('example').textContent=moves[id][2];
+ paint()
+}
+for(const canvas of [$('before'),$('after')]){
+ let drag=null;
+ canvas.onpointerdown=e=>{drag=[e.clientX,yaw];canvas.setPointerCapture(e.pointerId)};
+ canvas.onpointermove=e=>{if(drag){yaw=drag[1]+(e.clientX-drag[0])*.012;paint()}};
+ canvas.onlostpointercapture=canvas.onpointercancel=()=>{drag=null};
+}
+new ResizeObserver(paint).observe($('before'));
+render();
+</script>
+</body>
+</html>

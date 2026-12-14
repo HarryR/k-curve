@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One walk, four windings</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#08131e;--line:#284054;--teal:#58e5cd;--gold:#ffbb75;--violet:#c2a7ff;--muted:#aabed0}
+body{margin:0;background:var(--bg);color:#edf5f9;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1220px;padding:24px;margin:auto}
+h1{font:normal clamp(30px,4vw,46px) Georgia,serif;margin:2px 0 8px}
+p{margin:5px 0;color:#c5d5e1}small,.label{color:var(--muted);letter-spacing:.11em;text-transform:uppercase;font:600 11px system-ui}
+a{color:var(--teal)}.flex,header,.transport,.tools,.status{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+button,select{cursor:pointer;border:1px solid #38546b;background:#14273a;padding:8px 12px;border-radius:8px;color:inherit;font:inherit}
+button:hover{background:#203950}button:focus-visible,input:focus-visible{outline:2px solid white}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 12px}
+nav button{text-align:left;padding:11px 15px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+nav strong{font:20px Georgia,serif}nav span{font-size:13px;color:var(--muted)}
+nav [aria-pressed=true]{border-color:var(--violet);background:#292842;color:#e0d3ff}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:12px}
+.panel{border-radius:14px;border:1px solid var(--line);background:#0e1f2f;padding:15px;min-width:0}
+[hidden]{display:none!important}#shrink{flex:1}#deform{padding:8px 4px;color:var(--teal)}.hero{display:flex;flex-direction:column;background:radial-gradient(ellipse at center,#19344a,#0c1c2b 76%)}
+canvas{display:block;width:100%}#space{height:clamp(365px,39vw,487px);touch-action:none;cursor:grab;margin:auto}#space:active{cursor:grabbing}
+#plane{height:185px}#clocks{height:158px}
+#badge{color:var(--violet);font-size:14px}.status{font-size:13px;color:var(--muted)}
+.tools{border-top:1px solid var(--line);padding-top:12px;font-size:13px}
+label{display:flex;align-items:center;gap:6px}input{accent-color:var(--teal);min-width:0}#tilt{width:104px}output{font-variant-numeric:tabular-nums}
+.aside{display:grid;gap:12px;grid-template-rows:1fr 1fr}.aside p{font-size:13px}
+.transport{margin:12px 0;padding:12px}#step{flex:1;min-width:90px}#play{background:var(--teal);color:var(--bg);min-width:76px;font-weight:bold}
+#count{width:86px;text-align:center;font-family:monospace}
+#jump{color:var(--violet)}#formula{font:19px Georgia,serif;margin-top:9px}
+details{border-top:1px solid var(--line);margin:16px 0;padding:12px 0}summary{cursor:pointer}
+code{color:#fff}#meaning{font-size:14px}#turns{color:var(--violet)}.subtle{font-size:13px;color:var(--muted)}
+@media(max-width:850px){main{padding:12px}.grid{grid-template-columns:1fr}.aside{grid-template-columns:1fr 1fr;grid-template-rows:auto}.panel{padding:11px}nav{grid-template-columns:1fr 1fr}nav button{padding:8px}#step{flex-basis:100%;order:5}}
+@media(max-width:620px){.aside{grid-template-columns:1fr}#space{height:325px}.tools{gap:7px}button{padding:7px 9px}#count{width:74px}.transport{gap:6px}nav strong{font-size:18px}}
+</style>
+<main>
+<header><div><small>198 &nbsp; / &nbsp; Stereographic projection</small><h1>One walk, four windings</h1></div><a href="../197_code/nested.html">Three tori ↗</a></header>
+<p>Follow the white marker through 624 doublings. Change the angular coordinates while keeping the same pair of points.</p>
+<nav id="modes" aria-label="Torus coordinates"></nav>
+<div class="grid">
+<section class="panel hero">
+<div class="status"><span class="label">4D → 3D</span><span id="badge"></span></div>
+<canvas id="space" aria-label="Stereographic projection of the selected winding. Drag to rotate the 3D camera."></canvas>
+<div class="status"><span>Drag to orbit · White dot is the current step</span><button id="home">Reset view</button></div>
+<label id="deform" hidden>Smooth to circle <input id="shrink" type="range" min="0" max="100" value="0"><output id="amount">0%</output></label>
+<div class="tools"><label>4D tilt <input id="tilt" type="range" min="-30" max="30" value="0"><output id="angle">0°</output></label>
+<label><input type="checkbox" id="mesh" checked> Surface</label>
+<label>Radii <select id="radii"><option>16 : 13</option><option>1 : 1</option></select></label></div>
+</section>
+<div class="aside">
+<section class="panel"><div class="flex"><span class="label">Unwrapped plane</span><span id="turns"></span></div>
+<canvas id="plane" aria-label="Straight line on the unwrapped angle grid in turns"></canvas>
+<p id="formula"></p><p id="local"></p></section>
+<section class="panel"><div class="flex"><span class="label">Original circle phases</span><output id="common"></output></div>
+<canvas id="clocks" aria-label="E and F phase circles, independent of the selected embedding"></canvas>
+<p id="pair"></p><p id="difference"></p></section>
+</div></div>
+<div class="transport panel">
+<button id="play">Play</button><button id="prev" aria-label="Previous step">−1</button><button id="next" aria-label="Next step">+1</button>
+<input id="step" aria-label="Doubling step" type="range" min="0" max="624" value="0"><output id="count"></output>
+<button id="jump">+208</button><button id="half">+312</button><button id="reset">Reset</button>
+</div>
+<div class="panel"><div class="flex"><strong id="name"></strong><span class="subtle" id="crossings"></span></div><p id="meaning"></p></div>
+<details open><summary>What changed between the four views?</summary>
+<p>The original angles are E = 13C and F = 16C, where C is the step divided by 624. All angles are in turns modulo one. The plane shows the continuous lift of those turns before wrapping. Its white marker and the two clock hands use the same step as the 3D view.</p>
+<p>Drag or change 4D tilt to keep the same knot. Each coordinate button instead applies an invertible integer change of angles and embeds the result on a fresh product torus. The new angles recover the original pair exactly. The surrounding space and the metric are not carried along with that change.</p>
+<p>The curve is smooth between samples. Only integer steps represent doublings. The switch to a circle uses the supplied walk phase and does not compute that phase from an affine point.</p>
+<p class="subtle">The radii belong to the displayed coordinate axes. In Common mode the slider changes them while preserving the 4D distance to the origin. The two clock hands and unwrapped grid keep the input phases. The ratio 16 : 13 gives equal component speeds for the original winding. The crossing count is the topological minimum, independent of camera angle.</p>
+</details>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),tau=2*Math.PI;
+const configs=[
+ ['Original',[1,0,0,1],'E','F','The two original clocks wind 13 and 16 times. Changing the camera or tilting the product in four dimensions preserves the knot.'],
+ ['Difference',[1,0,-1,1],'E','F − E','Subtracting the E angle from F reveals three relative turns. All three occur on the same continuous path.'],
+ ['Common',[5,-4,-1,1],'5E − 4F','F − E','This is the common torus of Note 197. One trip around the hole carries three turns around the tube. Slide Smooth to circle to shrink the second radius on the same 3-sphere. The first angle always distinguishes every position. At 100% only the circle remains.'],
+ ['Straightened',[5,-4,-16,13],'5E − 4F','13F − 16E','The second coordinate vanishes on this walk. The first is the common phase. The path is a circle in the product torus and projects to a circle in space.']
+].map(([name,M,u,v,text])=>({name,M,u,v,text,m:13*M[0]+16*M[1],n:13*M[2]+16*M[3]}));
+let mode=0,step=0,az=-.54,el=.66,drag,timer,scene;
+const teal='#58e5cd',gold='#ffbb75',lav='#c2a7ff',white='#f3f9ff',muted='#abbfd0';
+
+function setup(id){
+ const canvas=$(id),w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,window.devicePixelRatio||1);
+ canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+ const ctx=canvas.getContext('2d');ctx.scale(d,d);
+ return {canvas,w,h,ctx};
+}
+function stroke(ctx,path,color,width=1){
+ ctx.beginPath();path.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+}
+function dot(ctx,[x,y],r,c){ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fillStyle=c;ctx.fill()}
+function text(ctx,str,x,y,color=muted,size=12){
+ ctx.fillStyle=color;ctx.font=size+'px system-ui';ctx.textAlign='center';ctx.fillText(str,x,y);
+}
+function project(u,v,a,b,tilt){
+ const x=a*Math.cos(u),y=a*Math.sin(u),z=b*Math.cos(v),w=b*Math.sin(v);
+ const c=Math.cos(tilt),s=Math.sin(tilt),L=Math.hypot(a,b);
+ const f=L/(L-s*y-c*w);
+ return [f*x,f*(c*y-s*w),f*z];
+}
+function rebuild(){
+ const {ctx,w,h,canvas}=setup('space'),{m,n}=configs[mode];
+ const [a0,b0]=$('radii').selectedIndex?[1,1]:[16,13],tilt=+$('tilt').value*tau/360;
+ const b=b0*(mode===2?1-$('shrink').value/100:1),a=Math.sqrt(a0*a0+b0*b0-b*b);
+ $('amount').textContent=$('shrink').value+'%';
+ $('angle').textContent=$('tilt').value+'°';
+ const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+ function view(u,v){
+  const [x,y,z]=project(u,v,a,b,tilt),r=sa*x+ca*y;
+  return [ca*x-sa*y,ce*r-se*z,se*r+ce*z];
+ }
+ const path=t=>view(tau*m*t,tau*n*t);
+ const count=624*8,points=Array.from({length:count+1},(_,i)=>path(i/count));
+ const lines=[];
+ let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity,zmin=Infinity,zmax=-Infinity;
+ function series(fn,N,wire){
+  let p=fn(0);
+  for(let i=1;i<=N;i++){
+   const q=fn(i/N);
+   xmin=Math.min(xmin,q[0]);xmax=Math.max(xmax,q[0]);ymin=Math.min(ymin,q[1]);ymax=Math.max(ymax,q[1]);
+   zmin=Math.min(zmin,q[2]);zmax=Math.max(zmax,q[2]);
+   if(!wire||($('mesh').checked&&b>0))lines.push({p,q,z:(p[2]+q[2])/2,wire,t:i/N});
+   p=q;
+  }
+ }
+ for(let j=0;j<24;j++)series(t=>view(j*tau/24,t*tau),84,true);
+ for(let j=0;j<16;j++)series(t=>view(t*tau,j*tau/16),132,true);
+ series(t=>points[Math.round(t*count)],count,false);
+ const scale=Math.min((w-34)/(xmax-xmin),(h-32)/(ymax-ymin));
+ function screen([x,y]){return [w/2+scale*(x-(xmin+xmax)/2),h/2+scale*(y-(ymin+ymax)/2)]}
+ const depth=z=>(z-zmin)/(zmax-zmin);
+ const weight=m>10?2.4:4;
+ ctx.lineCap='round';
+ lines.sort((a,b)=>a.z-b.z);
+ for(const l of lines){
+  const p=screen(l.p),q=screen(l.q),d=depth(l.z);
+  if(l.wire){stroke(ctx,[p,q],'rgba(140,191,223,'+(.055+.15*d)+')',.8);continue}
+  const hue=184+76*(1-Math.cos(tau*l.t))/2;
+  const light=34+d*44;
+
+  stroke(ctx,[p,q],'hsl('+hue+' 79% '+light+'%)',weight);
+ }
+ const bg=document.createElement('canvas');bg.width=canvas.width;bg.height=canvas.height;
+ bg.getContext('2d').drawImage(canvas,0,0);
+ scene=()=>{ctx.drawImage(bg,0,0,w,h);
+  const pos=screen(points[step*8]);
+  dot(ctx,pos,11,'#071621bb');dot(ctx,pos,7,white);dot(ctx,pos,3,'#4d3b80');
+ };
+ refresh();
+}
+function plane(t,m,n){
+ const {ctx,w,h}=setup('plane');
+ const unit=Math.min((w-40)/m,(h-34)/Math.max(n,1));
+ const left=(w-unit*m)/2,base=(h+unit*n)/2;
+ const xy=(x,y)=>[left+unit*x,base-unit*y];
+ const lo=n?0:-.35,hi=n?n:.35;
+ for(let i=0;i<=m;i++)stroke(ctx,[xy(i,lo),xy(i,hi)],'#345066');
+ for(let j=0;j<=n;j++)stroke(ctx,[xy(0,j),xy(m,j)],'#345066');
+ stroke(ctx,[xy(0,0),xy(m,n)],'#776998',2);
+ stroke(ctx,[xy(0,0),xy(m*t,n*t)],lav,3);
+ text(ctx,'0, 0',left,base+15);text(ctx,m+', '+n,left+m*unit,base-n*unit-6);
+ dot(ctx,xy(m*t,n*t),4,white);
+}
+function clocks(){
+ const {ctx,w,h}=setup('clocks');
+ const r=Math.min(w*.18,51);
+ for(const [j,L,label,color] of [[0,48,'E',teal],[1,39,'F',gold]]){
+  const cx=w*(.25+j*.5),cy=67;
+  const at=(i,k=1)=>[cx+r*k*Math.sin(i*tau/L),cy-r*k*Math.cos(i*tau/L)];
+  stroke(ctx,Array.from({length:L+1},(_,i)=>at(i)),'#3d586d',1.4);
+  for(let i=0;i<L;i++)dot(ctx,at(i),1.7,color);
+  stroke(ctx,[[cx,cy],at(step)],color,2);dot(ctx,at(step),5,white);
+  text(ctx,label+'   '+step%L+' / '+L,cx,cy+r+23,color,14);
+ }
+}
+function refresh(){
+ const t=step/624,{m,n}=configs[mode],s=Number(2n**BigInt(step)%7663n);
+ $('count').textContent=step+' / 624';$('step').value=step;
+ $('local').textContent='Wrapped turns   ('+m*step%624+'/624, '+n*step%624+'/624)';
+ $('common').textContent='C = '+step%624+'/624';
+ $('pair').textContent='Marked multiples   E × '+s%97+'   ·   F × '+s%79;
+ $('difference').textContent='Relative turn   '+step%208+'/208   ·   Sheet '+(1+Math.floor(step%624/208))+' of 3';
+ scene();plane(t,m,n);clocks();
+}
+function select(i){
+ mode=i;
+ $('deform').hidden=i!==2;
+ const {name,m,n,u,v,text}=configs[i];
+ const crosses=Math.max(0,Math.min(m*(n-1),n*(m-1)));
+ $('badge').textContent=crosses?'Torus knot  ('+m+', '+n+')':'Unknot  ('+m+', '+n+')';
+ $('crossings').textContent='Minimum crossings   '+crosses;
+ $('turns').textContent=m+' × '+n+' turns';
+ $('formula').textContent='u = '+u+'     ·     v = '+v;
+ $('name').textContent=name+' coordinates';$('meaning').textContent=text;
+ [...$('modes').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+ rebuild();
+}
+configs.forEach(({name,m,n},i)=>{
+ const b=document.createElement('button');b.innerHTML='<span>'+name+'</span><strong>('+m+', '+n+')</strong>';b.onclick=()=>select(i);$('modes').append(b);
+});
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function go(k){step=k<0?623:k>624?k%624:k;refresh()}
+$('step').oninput=e=>{stop();go(+e.target.value)};
+$('play').onclick=()=>{if(timer)return stop();if(step===624)go(0);$('play').textContent='Pause';timer=setInterval(()=>{go(step+1);if(step===624)stop()},100)};
+for(const [id,delta] of Object.entries({prev:-1,next:1,jump:208,half:312}))$(id).onclick=()=>{stop();go(step+delta)};
+$('reset').onclick=()=>{stop();go(0)};
+$('shrink').oninput=$('tilt').oninput=$('radii').onchange=$('mesh').onchange=rebuild;
+$('home').onclick=()=>{az=-.54;el=.66;$('tilt').value=0;$('shrink').value=0;rebuild()};
+const space=$('space');
+space.onpointerdown=e=>{space.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,az,el]};
+let frame;
+space.onpointermove=e=>{
+ if(!drag)return;az=drag[2]+.008*(e.clientX-drag[0]);el=drag[3]+.008*(e.clientY-drag[1]);
+ cancelAnimationFrame(frame);frame=requestAnimationFrame(rebuild);
+};
+space.onlostpointercapture=()=>drag=null;
+window.onresize=rebuild;select(0);
+</script>
+</html>

@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scalar action and curve points • k-curves</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1019;--panel:#101925;--line:#293749;--ink:#f0f5fa;--muted:#a5b7cd;--outer:#6fe0cc;--common:#baabff;--inner:#ffb97a;--pin:#ffda68;--mono:ui-monospace,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -260px,#1a293f,transparent 900px),var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{width:min(1240px,96%);margin:0 auto;padding:28px 0 48px}
+header,.row,.controls,.modes,footer,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.spread{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font:normal clamp(30px,4vw,44px)/1.2 Georgia,serif;letter-spacing:-.025em}
+h2{font-weight:550;font-size:17px}
+.kicker{font:12px var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--muted);margin-bottom:9px}
+p,footer,.hint{color:var(--muted)}
+header p{margin-top:6px}
+button,select,input{font:inherit;min-width:0}
+button,select,input[type=number]{border-radius:7px;border:1px solid #35455a;background:#182332;color:var(--ink);padding:8px 12px;font-size:14px;min-height:38px;max-width:100%}
+button,select,input[type=range],input[type=checkbox],summary{cursor:pointer}
+button:disabled{opacity:.48;cursor:default}button:hover,select:hover{border-color:#8ea2bc;background:#213045}
+:focus-visible{outline:2px solid var(--pin);outline-offset:3px}
+button[aria-pressed=true],.primary{background:#dcf4fc;color:#102234;border-color:#dcf4fc}
+.primary:hover{background:#b5d8e8}
+.modes{gap:4px}
+.modes button{font-size:13px;padding:6px 11px;min-height:34px}
+small,.hint,.legend,footer{font-size:13px}
+strong{font-weight:550}
+.stage,.console{border:1px solid var(--line);border-radius:15px;background:var(--panel);margin-top:20px;overflow:hidden}
+.bar{padding:14px 18px}
+.legend{gap:15px;color:#c3d1e2}
+.legend span,.legend label{display:flex;gap:7px;align-items:center}
+.mark{display:inline-block;height:10px;width:10px;background:white;border-radius:50%}
+.mark.pin{background:none;border:2px solid var(--pin);border-radius:1px;transform:rotate(45deg)}
+input{accent-color:var(--common)}
+input[type=checkbox]{margin:0;width:16px;height:16px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.outer{--tone:var(--outer)}.common{--tone:var(--common)}.inner{--tone:var(--inner)}
+.titles{text-align:center;border-top:1px solid var(--line);padding:18px 0 0}
+.titles b{font-weight:550;color:var(--tone);font-size:17px}
+.titles span{display:block;font:13px var(--mono);margin-top:3px;color:var(--muted)}
+.scene{position:relative;background:radial-gradient(ellipse at center,#18233660,transparent 70%)}
+canvas{display:block;width:100%;height:clamp(210px,24vw,310px);touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+canvas.nested{height:clamp(330px,42vw,520px)}
+#help{text-align:center;font-size:12px;letter-spacing:.02em;padding:0 10px 13px}
+.data{border-top:1px solid var(--line);background:#0d1521}
+.data section{padding:16px 20px}
+.data section+section{border-left:1px solid var(--line)}
+.data .label{display:flex;justify-content:space-between;align-items:baseline;gap:4px;flex-wrap:wrap;color:var(--tone)}
+.data b{font:500 18px var(--mono)}
+.data p{font:14px/1.65 var(--mono);color:#d5e1f1;overflow-wrap:anywhere;margin-top:4px}
+.data small{color:var(--muted)}
+.data .pinned{color:var(--pin);font:12px/1.6 var(--mono)}
+#observation{padding:12px 20px;background:#192737;border-top:1px solid var(--line);font-size:14px}
+.console{padding:18px 20px}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:14px 0}
+.slider{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;color:var(--tone);font-size:14px}
+.slider input[type=range]{width:100%;accent-color:var(--tone);margin:0}
+.slider input[type=number]{width:78px;color:var(--tone);font:14px var(--mono);padding:7px}
+.controls{gap:7px}
+#pin{color:var(--pin)}
+#arithmetic{font:14px/1.8 var(--mono);color:#e6e2ff;overflow-wrap:anywhere}
+.math{margin-top:20px;padding:4px 4px 0;display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.math h2{margin-bottom:7px}
+details{margin-top:16px;border-top:1px solid var(--line);padding:14px 4px 0}
+summary{color:#d7e1ee}
+details p{margin:10px 0;max-width:92ch}
+footer{margin:20px 4px 0}
+code{font-family:var(--mono);color:var(--ink);font-size:.94em}
+@media(max-width:900px){
+.data section{padding:12px}.data b{font-size:15px}.data p{font-size:12px}
+.sliders{gap:14px}.slider{gap:7px}
+}
+@media(max-width:720px){
+main{width:94%;padding-top:15px}header p{font-size:14px}.bar,.console{padding:12px}
+.titles b{font-size:14px}.titles span{font-size:11px}.legend{gap:11px;font-size:12px}
+.sliders,.math,.data{grid-template-columns:1fr}.math{gap:17px}
+.data section+section{border-left:0;border-top:1px solid var(--line)}
+.data section{padding:9px 12px}.data p{margin:0;font-size:13px}
+.data .label{justify-content:flex-start;gap:10px}.pinned{margin-left:auto}
+#observation{padding:10px 12px}canvas{height:clamp(126px,31vw,210px)}
+canvas.nested{height:65vw}
+button,select{font-size:13px;padding:8px 9px}.controls button{flex:auto}
+}
+@media(pointer:coarse){button,select,.modes button,input[type=number]{min-height:44px}}
+#seed,#probe{width:84px;font-family:var(--mono)}
+#play{min-width:112px}
+#multiplier{max-width:220px}
+#actionView label,.plotTop small{font-size:14px;color:var(--muted)}
+.plots{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line)}
+.plots section{min-width:0;padding:16px 20px 12px}
+.plots section+section{border-left:1px solid var(--line)}
+.plotTop{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;justify-content:space-between;color:var(--tone)}
+.plots canvas{height:clamp(290px,28vw,360px);touch-action:pan-y;cursor:crosshair}
+.equation{text-align:center;font:15px/1.6 var(--mono);color:var(--tone)}
+#pairReadout{margin-left:auto;color:var(--ink);font-family:var(--mono)}
+.scrub{display:flex;align-items:center;gap:14px;padding:0 18px 14px}
+.scrub input{flex:1;min-width:32px}
+#stepReadout,#cycleReadout{font-family:var(--mono);white-space:nowrap}
+#coverage{background:#192737;border-top:1px solid var(--line);padding:14px 18px;font-size:14px}
+#strip{height:49px;cursor:crosshair;touch-action:pan-y;margin:8px 0}
+#branches{font:14px/1.6 var(--mono);min-height:52px;margin:6px 0;overflow-wrap:anywhere}
+#branches button{color:var(--inner)}
+#branches button.chosen{border-color:var(--outer);color:var(--outer)}
+summary{font-weight:550}
+@media(max-width:810px){
+ .plots{grid-template-columns:1fr}
+ .plots section+section{border-left:0;border-top:1px solid var(--line)}
+ .plots section{padding:12px}.plots canvas{height:255px}
+ #pairReadout{width:100%;margin:0}
+ .scrub{flex-wrap:wrap;padding:0 12px 12px;justify-content:space-between;gap:4px}
+ .scrub input{flex-basis:100%;order:3}
+ .equation{font-size:13px}.plotTop small{font-size:12px}
+ #play{min-width:92px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="kicker">k-curves &nbsp; / &nbsp; 145 &nbsp; · &nbsp; marked curve</div>
+<h1>Scalar action and curve points</h1>
+<p>Follow k ↦ [k]G through a full multiplicative cycle. Each step acts on the scalar and on its point.</p></div>
+<label><span class="hint">q × p &nbsp;</span>
+<select id="model" aria-label="Outer and inner group orders">
+<option value="0">97 × 79</option><option value="1">1,447 × 1,483</option></select></label>
+</header>
+<div class="stage" id="actionView">
+  <div class="bar row spread">
+    <div class="controls">
+      <label>Multiplier <select id="multiplier" aria-label="Scalar action"></select></label>
+      <label>Start k <input type="number" min="0" id="seed"></label>
+      <button id="other">Other cycle</button>
+    </div>
+    <div class="controls">
+      <button id="prev" aria-label="Previous step">Back</button>
+      <button id="play" class="primary">Play cycle</button>
+      <button id="next">Step</button>
+      <select id="rate" aria-label="Playback speed">
+        <option value="1">1 step/s</option><option value="4" selected>4 steps/s</option>
+        <option value="16">16 steps/s</option><option value="48">48 steps/s</option>
+      </select>
+    </div>
+  </div>
+  <div class="plots">
+    <section class="outer">
+      <div class="plotTop"><h2 id="fieldTitle"></h2><small id="fieldRule"></small></div>
+      <canvas id="wheel" role="img" aria-label="Scalar residues on a circle"></canvas>
+      <div class="equation" id="fieldStep"></div>
+    </section>
+    <section class="inner">
+      <div class="plotTop"><h2 id="curveTitle"></h2><small id="curveRule"></small></div>
+      <canvas id="curve" role="img" aria-label="All rational points plotted by x and y"></canvas>
+      <div class="equation" id="curveStep"></div>
+    </section>
+  </div>
+  <div class="legend bar">
+    <span><i class="mark"></i>Current</span><span><i class="mark pin"></i>Next</span>
+    <span><i class="mark" style="background:#baabff"></i>In cycle</span>
+    <span><i class="mark" style="background:#66778d"></i>Outside cycle</span>
+    <span id="pairReadout"></span>
+  </div>
+  <label class="scrub"><span id="stepReadout"></span><input type="range" id="position" min="0" aria-label="Step within cycle"><span id="cycleReadout"></span></label>
+  <div id="coverage"></div>
+</div>
+<section class="console" id="branch">
+  <div class="row spread">
+    <h2>Which x values lift to points?</h2>
+    <div class="controls"><label>Inspect x <input type="number" id="probe" min="0"></label>
+    <button id="gap">Next empty x</button><button id="follow">Follow point</button></div>
+  </div>
+  <canvas id="strip" role="img" aria-label="Number of rational affine points over every field abscissa"></canvas>
+  <div class="legend" id="breakdown"></div>
+  <div class="row" id="branches" aria-live="polite"></div>
+  <p id="projected"></p>
+  <p class="hint">Choose a point or a scalar to start its cycle. Choose an x above to inspect both signs. Zero maps to the point at infinity, shown as O.</p>
+</section>
+<details id="explain">
+<summary>How to read the cycles and the gaps</summary>
+<p id="fixed"></p>
+<p>At each step the left plot multiplies the scalar modulo q. The right plot applies the same multiplier to the current point using the curve group law modulo p. The white mark and gold diamond show the same transition on both sides. The line segments show successive steps, not a path through intermediate field values.</p>
+<p>For any nonzero multiplier, every scalar has exactly one predecessor. A short cycle leaves other cycles intact. Discarding y identifies k with −k. If the multiplier has even order the second sign appears halfway around the cycle. If the order is odd it occurs in a different cycle.</p>
+<p>For the x projection a zero right-hand side would give a point with y = 0, fixed by negation. This would have order two. Neither odd-order group has such a point. A nonsquare gives no rational point at that x. The point at infinity is separate.</p>
+<p>Choose Double to see the rational map R(x) = x(x³ − 8b) / (4(x³ + b)) and its formal derivative in the field. Even an empty x has an image here. On these examples R permutes the empty values among themselves. On points the sign travels by y → y R′(x)/2.</p>
+<p>The display enumerates the two small examples for inspection and picking. It does not supply an efficient scalar decoder for an arbitrary affine point. The second marked curve is available below as a separate projection.</p>
+</details>
+<details id="torusView">
+<summary>Three tori · follow the same outer scalar on the cover</summary>
+<p class="hint">The upper plots need only k. Here the additional inner label a selects a lift. H uses its original common multiplier. CM uses the shared rotation, and negation flips both signs. Other multipliers use the displayed integer on both components except m = p, where a stays fixed so the step remains invertible. A full outer cycle may end at a different inner point.</p>
+
+<div class="stage">
+<div class="bar row spread">
+<div class="modes" role="group" aria-label="View">
+<button data-view="separate" aria-pressed="true">Side by side</button>
+<button data-view="nested" aria-pressed="false">Concentric</button>
+<button data-view="flat" aria-pressed="false">Unwrapped</button>
+</div>
+<div class="legend"><span><i class="mark"></i>Current</span><span><i class="mark pin"></i>Pinned</span>
+<label><input type="checkbox" id="fiber" checked>All lifts of k</label>
+<label><input type="checkbox" id="normal">Copy outer phase</label></div>
+</div>
+<div class="cols titles">
+<div class="outer"><b>Outer X</b><span id="title0"></span></div>
+<div class="common"><b>Common D</b><span id="title1"></span></div>
+<div class="inner"><b>Inner Y</b><span id="title2"></span></div>
+</div>
+<div class="scene"><canvas id="plot" role="img" aria-label="Three marked tori and the two projections of the common address"></canvas>
+<p id="help"></p></div>
+<div class="cols data" id="data"></div>
+<div id="observation" role="status"></div>
+</div>
+<div class="console">
+<div class="row spread"><h2>Choose a point pair</h2><span class="hint" id="action"></span></div>
+<div class="sliders">
+<label class="slider outer">Outer k<input id="k" type="range" min="0" aria-label="Outer scalar k"><input type="number" id="kn" min="0" aria-label="Exact outer scalar"></label>
+<label class="slider inner">Inner a<input id="a" type="range" min="0" aria-label="Inner scalar a"><input type="number" id="an" min="0" aria-label="Exact inner scalar"></label>
+</div>
+<div class="controls">
+<button class="primary" id="integer">Use address k</button>
+<button id="rho">Add ρ</button>
+<button id="lift">Next lift +q</button>
+<button id="start">First step</button>
+<button id="return">Outer return</button>
+<button id="add">Add 1</button>
+<button id="double">Double</button>
+<button id="motion">Multiply by H</button>
+
+<button id="pin">Pin current</button>
+</div>
+</div>
+<div class="math">
+<section><h2>Exact turns · X − Y = D</h2><div id="arithmetic"></div>
+<p class="hint">Each pair gives the two turns in the basis 1, ω. Subtraction wraps modulo one in each coordinate.</p></section>
+<section><h2 id="whyTitle">What the outer point fixes</h2><p id="why"></p><p id="liftDetails" class="hint"></p></section>
+</div>
+<details><summary>Geometry, marks and limits of the drawing</summary>
+<p id="params"></p>
+<p>The two local phases are X = k/ρ and Y = a/π, modulo the Eisenstein lattice. The common phase is D = t/(ρπ), with t ≡ k mod q and t ≡ a mod p. Since π − ρ = 1, multiplication gives πD = X and ρD = Y, so D = X − Y. The third turn is the first minus the second.</p>
+<p>In the ring views the first turn goes around the hole and the second around the tube. Drag to rotate all three. Tube radii distinguish the layers and have no arithmetic meaning. Dotted connectors indicate paired points, not shortest paths. Markers remain visible through the surface. The unwrapped view shows a common hexagonal fundamental cell and its two basis directions.</p>
+<p>The dot cloud runs through all possible pairs over the current k. The inner cloud is therefore the full inner sample grid. The common cloud is only that fiber of the cover. The outer mesh shows its whole sample grid for context. In the concentric view the shells share a centerline.</p>
+<p>The first step uses H = 6 + 3ω from address 1. The return uses H raised to the power q, since the outer multiplier has order q − 1 on these examples. Adding q instead moves to a different lift in the additive cycle.</p>
+<p>Use address k takes the least nonnegative outer scalar as the common tick. Add ρ changes the representative of the same outer phase by one lattice unit. It decreases the inner label by one because ρ = π − 1. The displayed z is always reduced modulo L for readability. That reduction preserves both points.</p>
+<p>All decisions use integer residues on these two toy pairs. The screen projection uses floating point. Positions are generated from supplied scalar labels. This demonstration does not infer a label from arbitrary affine coordinates.</p>
+</details>
+</details>
+<footer>Standalone experiment · All computations run locally</footer>
+</main>
+<script id="geometry">
+"use strict";
+// All integer intermediates for these two models are below 2^53.
+const models=[
+  {pi:[-7,3],G:[50,5],S:[1,43],b:3,f:5},
+  {pi:[38,39],G:[2,708],S:[3,439],b:2,f:243}
+];
+const mod=(n,p)=>((n%p)+p)%p;
+const norm=([a,b])=>a*a-a*b+b*b;
+const conjugate=([a,b])=>[a-b,-b];
+const mul=([a,b],[c,d])=>[a*c-b*d,a*d+b*c-b*d];
+function power(b,n,p){
+  let a=1;
+  while(n>0){if(n%2) a=a*b%p; b=b*b%p; n=Math.floor(n/2)}
+  return a;
+}
+function inverse(a,p){return power(mod(a,p),p-2,p)}
+function scale(k,P,p){
+  function add(A,B){
+    if(!A||!B)return A||B;
+    const [x,y]=A,[u,v]=B;
+    if(x===u && mod(y+v,p)===0)return null;
+    const s=x===u?3*x*x*inverse(2*y,p)%p:mod((v-y)*inverse(u-x,p),p);
+    const X=mod(s*s-x-u,p);
+    return [X,mod(s*(x-X)-y,p)];
+  }
+  let out=null;
+  while(k){if(k%2)out=add(out,P);P=add(P,P);k=Math.floor(k/2)}
+  return out;
+}
+function centered([x,y],n){
+  let best,score=Infinity;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+    const v=[x+n*i,y+n*j], d=norm(v);
+    if(d<score){score=d;best=v}
+  }
+  return best;
+}
+function geometry(model){
+  const {pi,G,S}=model,rho=[pi[0]-1,pi[1]],L=mul(pi,rho);
+  const p=norm(pi),q=norm(rho),C=p*q;
+  const crt=(k,a)=>mod(a+p*mod((k-a)*inverse(p,q),q),C);
+  const phase=(n,A)=>conjugate(A).map(v=>mod(v*n,norm(A)));
+  const evaluate=([u,v],[a,b])=>mod(u-v*mod(a*inverse(b,norm([a,b])),norm([a,b])),norm([a,b]));
+  const h=crt(evaluate([6,3],rho),evaluate([6,3],pi));
+  function address(k,A){
+    const v=mul(centered(phase(k,A),norm(A)),A);
+    return v.map(x=>x===0?0:x/norm(A));
+  }
+  function state(t){
+    t=mod(t,C);
+    const k=t%q,a=t%p;
+    return {t,k,a,ph:[phase(k,rho),phase(t,L),phase(a,pi)],z:address(t,L),
+            P:scale(k,G,p),Y:scale(a,S,q)};
+  }
+  return {...model,p,q,C,rho,L,h,crt,phase,state};
+}
+// Doubling on the x-line also makes sense over an empty rational fiber.
+function doubleX(x,{p,b}){
+  const u=x**3%p,r=(u+b)%p;
+  if(!r)throw RangeError('Doubling maps this branch to infinity');
+  const inv=inverse(4*r,p);
+  return {image:mod(x*(u-8*b)*inv,p),
+          derivative:mod((u*u+20*b*u-8*b*b)*inv*inverse(r,p),p)};
+}
+// k is the primary index. Arrays are small-curve display data only.
+function actionModel(g){
+  const {G,p,q,b}=g;
+  const points=Array.from({length:q},(_,k)=>scale(k,G,p));
+  const fibers=Array.from({length:p},()=>[]);
+  points.forEach((P,k)=>{if(P)fibers[P[0]].push(k)});
+  // Classify x independently of the walk, including the possible y=0 case.
+  const roots=fibers.map((ks,x)=>{
+    const rhs=(x*x*x+b)%p;
+    const n=rhs===0?1:power(rhs,(p-1)/2,p)===1?2:0;
+    if(ks.length!==n)throw Error('Incomplete scalar map at x='+x);
+    return n;
+  });
+  function cycle(k,m){
+    if(!Number.isInteger(m)||m<=0||m>=q)throw RangeError('Choose a nonzero scalar below q');
+    const list=[];
+    do{
+      list.push(k);
+      k=k*m%q;
+      if(list.length>q)throw Error('Expected a unit action');
+    }while(k!==list[0]);
+    return list;
+  }
+  const lambda=mod(-g.rho[0]*inverse(g.rho[1],q),q);
+  function partition(m){
+    const seen=new Set(),starts=[];
+    for(let k=1;k<q;k++)if(!seen.has(k)){
+      starts.push(k);
+      for(const v of cycle(k,m))seen.add(v);
+    }
+    return starts;
+  }
+  return {points,fibers,roots,cycle,lambda,partition};
+}
+</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),plot=$('plot'),ctx=plot.getContext('2d');
+const tones=['#6fe0cc','#baabff','#ffb97a'],pinColor='#ffda68';
+const TAU=2*Math.PI;
+let g,current,pinned,view='separate',yaw=-1.1,pitch=.84,drag=null,w,h;
+function eis([a,b]){
+  if(!b)return String(a);
+  return (a?a+(b<0?' − ':' + '):b<0?'−':'')+(Math.abs(b)===1?'':Math.abs(b))+'ω';
+}
+function point(P){return P?'('+P.join(', ')+')':'O'}
+function pair(V){return '('+V.join(', ')+')'}
+const fraction=(v,n)=>pair(v)+' / '+n;
+const orders=()=>[g.q,g.C,g.p];
+function setTick(t,action){
+  const next=g.state(t);
+  if(!playingStep){stopPlay();prepareCycle(next.k)}
+  current=next;
+  $('action').textContent=action;
+  for(const key of ['k','a']){
+    $(key).value=$(key+'n').value=current[key];
+  }
+  update();
+  showAction();
+}
+function init(){
+  g=geometry(models[+$('model').value]);
+  for(const key of ['k','a'])$(key).max=$(key+'n').max=(key==='k'?g.q:g.p)-1;
+  orders().forEach((n,i)=>$('title'+i).textContent=n.toLocaleString('en-US')+' sites');
+  $('params').textContent='ρ = '+eis(g.rho)+', π = '+eis(g.pi)+', L = '+eis(g.L)+'. Outer y² = x³ + '+g.b+' mod '+g.p+' with G = '+point(g.G)+'. Inner y² = x³ + '+g.f+' mod '+g.q+' with S = '+point(g.S)+'.';
+  $('return').textContent='Step '+g.q;
+  $('lift').textContent='Next lift +'+g.q;
+  pinned=g.state(1);
+  startAction();
+}
+function update(){
+  const {t,k,a,P,Y,z,ph}=current;
+  const fields=['k','t','a'],values=[point(P),eis(z),point(Y)];
+  $('data').innerHTML=orders().map((n,i)=>{
+    const key=fields[i];
+    return '<section class="'+['outer','common','inner'][i]+'"><div class="label"><b>'+key+' = '+current[key]+'</b><span class="pinned">pinned '+pinned[key]+'</span></div><p>'+fraction(ph[i],n)+'</p><small>'+['P = ','z = ','Q = '][i]+values[i]+'</small></section>';
+  }).join('');
+  const sameK=k===pinned.k,sameA=a===pinned.a;
+  $('observation').textContent=t===pinned.t?'Both markers coincide. Change the inner label to keep P fixed.':
+    sameK?'Same outer point '+point(P)+' at both visits. The inner point changes from '+point(pinned.Y)+' to '+point(Y)+'.':
+    sameA?'Same inner point '+point(Y)+' at both visits. The outer point changes from '+point(pinned.P)+' to '+point(P)+'.':
+    'Both projections differ from the pinned visit. The common phase records the pair.';
+  $('arithmetic').innerHTML=['First','Second'].map((label,i)=>label+' &nbsp; '+ph[0][i]+'/'+g.q+' − '+ph[2][i]+'/'+g.p+' ≡ '+ph[1][i]+'/'+g.C).join('<br>');
+  const normal=$('normal').checked;
+  $('whyTitle').textContent=normal?'Where the copied phase lands':'What the outer point fixes';
+  $('why').textContent=normal?(k===0?'The identity is the only phase shared by both finite grids. The cross marks the inner origin.':
+    'The cross on the inner surface copies X exactly. It lies between samples. Its order is '+g.q+', while every nonzero inner phase has order '+g.p+'.'):
+    'Fixing k = '+k+' permits '+g.p+' different common addresses. Adding ρ decreases a by 1. Adding '+g.q+' changes a by '+(g.q-g.p)+' modulo '+g.p+'. Both preserve P.';
+  const shift=mul([z[0]-k,z[1]],conjugate(g.rho)).map(v=>v/g.q);
+  $('liftDetails').textContent='For the displayed z = k + ρu, the lift is u = '+eis(shift)+'.';
+  $('help').textContent=(view==='flat'?'Opposite edges are identified · Center is zero':'Drag to rotate · Markers show through the surfaces')+
+    (normal?' · Cross = exact copy of X':'');
+  plot.setAttribute('aria-label','Outer '+k+', common tick '+t+', inner '+a+'. '+$('observation').textContent);
+  if($('torusView').open)draw();
+}
+function line(points,color,width=1,dash=[]){
+  ctx.beginPath();
+  points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.setLineDash([]);
+}
+function circle(p,r,fill,stroke,width=1){
+  ctx.beginPath();ctx.arc(p[0],p[1],r,0,TAU);
+  if(fill){ctx.fillStyle=fill;ctx.fill()}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}
+}
+function makeView(i){
+  const nested=view==='nested',flat=view==='flat';
+  const x0=nested?w/2:w*(i+.5)/3,y0=h*.5;
+  const unit=nested?Math.min(w*.315,h*.424):Math.min(w*.15,h*.49);
+  const tube=nested?[.395,.269,.149][i]:.332;
+  const R=1-tube;
+  const radius=nested?.69:R;
+  const cp=Math.cos(pitch),sp=Math.sin(pitch);
+  function project(u,v){
+    const angle=u*TAU+yaw, small=v*TAU;
+    const cs=Math.cos(small),sn=Math.sin(small),r=radius+tube*cs;
+    const ca=Math.cos(angle),sa=Math.sin(angle);
+    return [x0+unit*r*ca,y0+unit*(r*sa*sp-tube*sn*cp),r*sa*cp+tube*sn*sp,
+            cs*sa*cp+sn*sp, -cs*ca*.42+cs*sa*.28+sn*.75];
+  }
+  const planar=(x,y)=>[x0+unit*1.59*(x-y/2),y0-unit*1.59*y*Math.sqrt(3)/2,0,1];
+  function site(phase,den){
+    if(flat){
+      const [x,y]=centered(phase,den);
+      return planar(x/den,y/den);
+    }
+    return project(phase[0]/den,phase[1]/den);
+  }
+  return {site,planar,project,x0,y0,unit};
+}
+function torus(frame,i){
+  const nested=view==='nested',color=tones[i],project=frame.project;
+  const slices=80,bands=32;
+  const mesh=Array.from({length:slices+1},(_,s)=>Array.from({length:bands+1},(_,b)=>project(s/slices,b/bands)));
+  const faces=[];
+  for(let s=0;s<slices;s++)for(let b=0;b<bands;b++){
+    const corners=[mesh[s][b],mesh[s+1][b],mesh[s+1][b+1],mesh[s][b+1]];
+    const center=project((s+.5)/slices,(b+.5)/bands);
+    if(center[3]>.0)faces.push({corners,center,s,b});
+  }
+  faces.sort((a,b)=>a.center[2]-b.center[2]);
+  for(const {corners,center,s,b} of faces){
+    const light=Math.max(0,center[4]),rim=(1-center[3])**3;
+    ctx.beginPath();corners.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+    if(!nested){
+      ctx.fillStyle='#101b2a';ctx.strokeStyle='#101b2a';ctx.lineWidth=1.3;ctx.fill();ctx.stroke();
+    }
+    ctx.globalAlpha=(nested?.034:.09)+(nested?.12:.33)*light+(nested?.09:.33)*rim;
+    ctx.fillStyle=color;ctx.strokeStyle=color;ctx.lineWidth=.6;ctx.fill();ctx.stroke();
+    ctx.globalAlpha=(nested?.22:.38)+.26*rim;
+    if(s%(nested?4:2)===0)line([corners[0],corners[3]],color,.78);
+    if(b%(nested?4:2)===0)line([corners[0],corners[1]],color,.74);
+    ctx.globalAlpha=1;
+  }
+}
+function hexagon(f,i){
+  const vertices=[[2,1],[1,2],[-1,1],[-2,-1],[-1,-2],[1,-1],[2,1]].map(([x,y])=>f.planar(x/3,y/3));
+  const color=tones[i];
+  line(vertices,color+'ad',1.35);
+  ctx.fillStyle=color+'0b';ctx.fill();
+  ctx.save();ctx.clip();
+  for(let j=-10;j<=10;j++){
+    const r=j/10;
+    const c=j===0?color+'88':color+'20';
+    for(const [x,y,X,Y] of [[r,-1,r,1],[-1,r,1,r],[-1,-1+r,1,1+r]])line([f.planar(x,y),f.planar(X,Y)],c,.8);
+  }
+  ctx.restore();
+  circle(f.planar(0,0),2.5,'#d9e4f5');
+}
+function draw(){
+  if(!$('torusView').open)return;
+  const box=plot.getBoundingClientRect(),ratio=Math.min(2,window.devicePixelRatio||1);
+  w=box.width;h=box.height;
+  plot.width=Math.round(w*ratio);plot.height=Math.round(h*ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.lineJoin='round';ctx.lineCap='round';
+  const frames=[0,1,2].map(makeView),ns=orders();
+  const compact=w<700,nested=view==='nested',flat=view==='flat';
+  const r=compact&&!nested?3.4:5;
+  for(const i of (nested?[2,1,0]:[0,1,2])){
+    const f=frames[i];
+    if(flat)hexagon(f,i);else torus(f,i);
+    if($('fiber').checked){
+      const count=i===0?g.q:g.p;
+      const dot=(count>200?.9:1.9)*(compact&&!nested?.68:1);
+      for(let j=0;j<count;j++){
+        const phase=i===0?g.phase(j,g.rho):i===1?g.phase(current.k+g.q*j,g.L):g.phase(j,g.pi);
+        const pos=f.site(phase,ns[i]);
+        ctx.globalAlpha=(flat||pos[3]>0?.92:.32)*(nested?.74:1);
+        circle(pos,dot,tones[i]);ctx.globalAlpha=1;
+      }
+    }
+  }
+  function positions(st){return frames.map((f,i)=>f.site(st.ph[i],ns[i]))}
+  const chosen=positions(current),old=positions(pinned);
+  if(current.t!==pinned.t)line(old,pinColor+'b0',1.4,[3,5]);
+  line(chosen,'#070e19aa',3);line(chosen,'#f5f7ffc9',1.35,[6,4]);
+  for(const [i,p] of chosen.entries()){
+    if(!flat){
+      const [u,v]=current.ph[i].map(x=>x/ns[i]);
+      const ring=Array.from({length:101},(_,n)=>frames[i].project(u,n/100));
+      line(ring,tones[i]+'a0',1.25);
+      const rail=Array.from({length:151},(_,n)=>frames[i].project(n/150,v));
+      line(rail,tones[i]+'9a',1.2);
+    }
+    const [x,y]=old[i],d=r*2.6;
+    const diamond=[[x,y-d],[x+d,y],[x,y+d],[x-d,y],[x,y-d]];
+    line(diamond,'#0b121e',4);line(diamond,pinColor,2);
+    ctx.shadowBlur=14;ctx.shadowColor=tones[i];
+    circle(p,r*1.65,'#0c1725',tones[i],2);ctx.shadowBlur=0;
+    circle(p,r,'#fff');
+  }
+  if($('normal').checked){
+    const [x,y]=frames[2].site(current.ph[0],g.q),d=r*2;
+    for(const sign of [-1,1]){
+      const pts=[[x-d,y-sign*d],[x+d,y+sign*d]];
+      line(pts,'#08111f',5);line(pts,tones[0],2);
+    }
+  }
+}
+for(const button of document.querySelectorAll('[data-view]'))button.onclick=()=>{
+  view=button.dataset.view;
+  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b===button));
+  plot.classList.toggle('nested',view==='nested');
+  plot.style.cursor=view==='flat'?'default':'grab';
+  plot.style.touchAction=view==='flat'?'auto':'none';
+  update();
+};
+plot.onpointerdown=e=>{
+  if(view==='flat')return;
+  plot.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch];
+};
+plot.onpointermove=e=>{
+  if(!drag)return;
+  yaw=drag[2]+(e.clientX-drag[0])*.012;
+  pitch=Math.max(-1.54,Math.min(1.54,drag[3]+(e.clientY-drag[1])*.012));draw();
+};
+plot.onlostpointercapture=()=>{drag=null};
+for(const key of ['k','a']){
+  const edit=e=>{
+    const v=e.target.valueAsNumber;
+    if(!Number.isInteger(v)||v<0||v>+e.target.max){e.target.value=current[key];return}
+    setTick(g.crt(key==='k'?v:current.k,key==='a'?v:current.a),'Labels chosen independently');
+  };
+  $(key).oninput=edit;$(key+'n').onchange=edit;
+}
+$('start').onclick=()=>setTick(g.h,'First step from tick 1');
+$('integer').onclick=()=>setTick(current.k,'Common tick set to the outer label');
+$('rho').onclick=()=>setTick(g.crt(current.k,current.a-1),'Added ρ · same outer phase, new inner point');
+$('return').onclick=()=>setTick(power(g.h,g.q,g.C),'First outer return to step 1');
+$('lift').onclick=()=>setTick(current.t+g.q,'Added q · outer point fixed');
+$('add').onclick=()=>setTick(current.t+1,'Simultaneous unit translation');
+$('double').onclick=()=>setTick(2*current.t,'Both points doubled');
+$('motion').onclick=()=>setTick(current.t*g.h,'Applied H = 6 + 3ω');
+
+$('pin').onclick=()=>{pinned=current;setTick(current.t,'Reference stored')};
+$('model').onchange=init;
+$('normal').onchange=$('fiber').onchange=update;
+let action,orbit,index,inCycle,m,lift,cycleStarts,playingStep=false,timer=null,inspect=null;
+const hitAreas={};
+function samePoint(P,Q){return P===Q||!!P&&!!Q&&P[0]===Q[0]&&P[1]===Q[1]}
+function startAction(){
+  stopPlay();
+  action=actionModel(g);
+  $('seed').max=g.q-1;
+  $('probe').max=g.p-1;
+  $('multiplier').replaceChildren();
+  const choices=[[g.h%g.q,'H · ×'+(g.h%g.q)],[2,'Double · ×2'],[action.lambda,'CM · ×'+action.lambda],[g.q-1,'Negate · ×'+(g.q-1)]];
+  for(const [v,label] of choices)$('multiplier').add(new Option(label,v));
+  for(let i=1;i<g.q;i++)if(!choices.some(([v])=>v===i))$('multiplier').add(new Option('×'+i,i));
+  $('fieldTitle').textContent='Scalars · 𝔽'+sub(g.q);
+  $('curveTitle').textContent='Points · E(𝔽'+sub(g.p)+')';
+  $('curveRule').textContent='y² = x³ + '+g.b+'   ·   G = '+point(g.G);
+  const count=n=>action.roots.filter(r=>r===n).length;
+  $('breakdown').innerHTML='<span><i class="mark" style="background:#6fe0cc"></i>'+count(2)+' with ±y</span><span><i class="mark" style="background:#596980"></i>'+count(0)+' with no point</span><span>'+count(1)+' with y = 0</span><span>'+g.q+' points including O</span>';
+  $('fixed').textContent='The marked curve has prime order '+g.q+'. Its generator labels every point once. On this model H = 6 + 3ω acts by 6 + 3·'+action.lambda+' ≡ '+(g.h%g.q)+' mod '+g.q+'. The diagram uses residues in numeric order around the circle.';
+  setTick(1,'Start at both marks');
+}
+function sub(n){return String(n).replace(/\d/g,c=>'₀₁₂₃₄₅₆₇₈₉'[+c])}
+function stopPlay(){
+  if(timer!==null)clearInterval(timer);
+  timer=null;
+  $('play').textContent='Play cycle';
+}
+function prepareCycle(k){
+  m=+$('multiplier').value;
+  // The action in F_q determines only the outer component of a common lift.
+  lift=m===g.h%g.q?g.h:m===g.q-1?g.C-1:m===action.lambda?g.crt(m,mod(-g.pi[0]*inverse(g.pi[1],g.p),g.p)):m===g.p?g.crt(m,1):m;
+  orbit=action.cycle(k,m);
+  index=0;inCycle=new Set(orbit);
+  $('position').max=orbit.length-1;
+  $('seed').value=k;
+  $('fieldRule').textContent='k ↦ '+m+'k mod '+g.q;
+  cycleStarts=action.partition(m);
+  $('other').disabled=cycleStarts.length===1&&k!==0;
+  for(const id of ['play','prev','next','position'])$(id).disabled=orbit.length===1;
+  inspect=null;
+}
+function stepBy(delta){
+  const n=mod(index+delta,orbit.length);
+  const k=orbit[n], factor=delta<0?inverse(lift%g.p,g.p):lift%g.p;
+  const a=current.a*power(factor,Math.abs(delta),g.p)%g.p;
+  const moved=scale(power(m,mod(delta,orbit.length),g.q),current.P,g.p);
+  if(!samePoint(moved,action.points[k]))throw Error('Point action disagrees with scalar action');
+  index=n;inspect=null;playingStep=true;
+  try{setTick(g.crt(k,a),'Outer ×'+m+' · inner ×'+(lift%g.p)+' per forward step')}
+  finally{playingStep=false}
+}
+function chooseScalar(k){
+  setTick(g.crt(k,current.a),'Selected an outer scalar · inner label held fixed');
+}
+function startPlay(){
+  stopPlay();
+  if(orbit.length===1)return;
+  $('play').textContent='Pause';
+  timer=setInterval(()=>stepBy(1),1000/+$('rate').value);
+}
+$('play').onclick=()=>timer===null?startPlay():stopPlay();
+$('rate').onchange=()=>{if(timer!==null)startPlay()};
+$('prev').onclick=()=>{stopPlay();stepBy(-1)};
+$('next').onclick=()=>{stopPlay();stepBy(1)};
+$('position').oninput=e=>{stopPlay();stepBy(Number(e.target.value)-index)};
+$('multiplier').onchange=()=>chooseScalar(current.k);
+$('seed').onchange=e=>{
+  if(e.target.validity.valid&&e.target.value!=='')chooseScalar(e.target.valueAsNumber);
+  else e.target.value=orbit[0];
+};
+$('other').onclick=()=>{
+  const i=cycleStarts.findIndex(k=>inCycle.has(k));
+  chooseScalar(cycleStarts[(i+1)%cycleStarts.length]);
+};
+$('probe').onchange=e=>{
+  if(!e.target.validity.valid||e.target.value===''){showFiber();return}
+  stopPlay();inspect=e.target.valueAsNumber;showFiber();paint();
+};
+$('gap').onclick=()=>{
+  stopPlay();
+  let x=inspect??current.P?.[0]??-1;
+  do{x=(x+1)%g.p}while(action.roots[x]);
+  inspect=x;showFiber();paint();
+};
+$('follow').onclick=()=>{inspect=null;showFiber();paint()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlay()});
+$('torusView').ontoggle=draw;
+function showAction(){
+  const {k,P}=current;
+  const next=orbit[(index+1)%orbit.length];
+  const Q=scale(m,P,g.p);
+  if(!samePoint(Q,action.points[next]))throw Error('Invalid transition');
+  $('position').value=index;
+  $('stepReadout').textContent='Step '+index+' / '+(orbit.length-1);
+  $('cycleReadout').textContent='Period '+orbit.length;
+  $('fieldStep').textContent=m+' × '+k+' ≡ '+next+' mod '+g.q;
+  $('curveStep').textContent='['+m+'] '+point(P)+' → '+point(Q);
+  $('pairReadout').textContent='['+k+']G = '+point(P);
+  $('wheel').setAttribute('aria-label','Scalar '+k+' maps to '+next+' modulo '+g.q);
+  $('curve').setAttribute('aria-label',point(P)+' maps to '+point(Q)+' modulo '+g.p);
+  const cycles=cycleStarts.length;
+  const d=orbit.length, periodX=d%2===0?d/2:d;
+  $('coverage').textContent=k===0?'0 ↔ O is a fixed point. Choose a nonzero scalar to enter a multiplicative cycle.':
+    d+' of '+(g.q-1)+' affine points in this cycle. '+(cycles===1?'Every nonzero scalar is visited.':
+      (g.q-1-d)+' points belong to '+(cycles-1)+' other cycle'+(cycles===2?'':'s')+'.')+
+    ' The x coordinate repeats after '+periodX+' step'+(periodX===1?'':'s')+
+    (d%2===0?', with y negated.':'. The opposite sign is in another cycle.')+' 0 ↔ O stays fixed.';
+  showFiber();paint();
+}
+function showFiber(){
+  const x=inspect??current.P?.[0],box=$('branches');
+  box.replaceChildren();
+  $('projected').textContent='';
+  $('probe').value=x??'';
+  if(x===undefined){
+    box.textContent='O ↔ 0 has no finite x coordinate.';return;
+  }
+  const ks=action.fibers[x],rhs=(x**3+g.b)%g.p;
+  box.append('x = '+x+' · y² ≡ '+rhs+' mod '+g.p+'  ');
+  if(!ks.length)box.append('Nonsquare. No rational point above this x.');
+  if(ks.length===2){
+    const [i,j]=ks, image=action.points[i*m%g.q][0];
+    const same=action.cycle(i,m).includes(j);
+    $('projected').textContent='Both signs go to x = '+image+' under ['+m+']. They lie in '+
+       (same?'the same scalar cycle.':'different scalar cycles.');
+  }
+  if(m===2&&rhs){
+    const {image,derivative}=doubleX(x,g);
+    $('projected').textContent+=' R('+x+') = '+image+' · R′('+x+') = '+derivative+' mod '+g.p+
+      (ks.length?' · y ↦ '+(derivative*inverse(2,g.p)%g.p)+'y.':' · The image is also empty.');
+  }
+  for(const k of ks){
+    const el=document.createElement('button');
+    el.textContent=point(action.points[k])+' ↔ '+k;
+    if(k===current.k)el.className='chosen';
+    el.onclick=()=>chooseScalar(k);
+    box.append(el);
+  }
+}
+function surface(id){
+  const canvas=$(id),{width:W,height:H}=canvas.getBoundingClientRect();
+  const scale=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale);
+  const c=canvas.getContext('2d');
+  c.setTransform(scale,0,0,scale,0,0);
+  c.lineJoin='round';c.lineCap='round';
+  function stroke(a,b,color,width=1){
+    c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=color;c.lineWidth=width;c.stroke();
+  }
+  function dot([x,y],r,color){
+    c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=color;c.fill();
+  }
+  function text(x,y,s,color='#b5c7dc',size=12,align='center'){
+    c.fillStyle=color;c.font=size+'px ui-monospace,monospace';c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y);
+  }
+  return {c,W,H,stroke,dot,text};
+}
+function paint(){
+  if(!current)return;
+  for(const id of ['wheel','curve']){
+    const {c,W,H,stroke,dot,text}=surface(id);
+    const wheel=id==='wheel',color=wheel?tones[0]:tones[2];
+    let pixels;
+    if(wheel){
+      const cx=W/2,cy=H/2,r=Math.min(W,H)/2-26;
+      const pos=(k,R)=>[cx+R*Math.sin(TAU*k/g.q),cy-R*Math.cos(TAU*k/g.q)];
+      pixels=action.points.map((_,k)=>pos(k,r));
+      for(const rr of [r*.52,r]){
+        c.beginPath();c.arc(cx,cy,rr,0,TAU);c.strokeStyle='#33465a';c.stroke();
+      }
+      for(let j=0;j<8;j++){
+        const k=Math.round(j*g.q/8);
+        stroke(pos(k,r-9),pos(k,r+5),'#50617a');
+        const [x,y]=pos(k,r+16);text(x,y,k);
+      }
+    }else{
+      const S=Math.min(H-52,W-59),x0=(W-S)/2,y0=(H-S)/2;
+      const ax=x=>x0+S*x/(g.p-1),ay=y=>y0+S*(1-y/(g.p-1));
+      for(let j=0;j<=4;j++){
+        const v=Math.round(j*(g.p-1)/4);
+        stroke([ax(v),ay(0)],[ax(v),ay(g.p-1)],'#2a384b');
+        stroke([ax(0),ay(v)],[ax(g.p-1),ay(v)],'#2a384b');
+        text(ax(v),y0+S+16,v);text(x0-7,ay(v),v,'#b5c7dc',11,'right');
+      }
+      text(x0+S+18,y0+S,'x',color);text(x0,y0-16,'y',color);
+      text(x0+S-21,y0-15,'O',color);
+      pixels=action.points.map(P=>P?[ax(P[0]),ay(P[1])]:[x0+S,y0-15]);
+      const x=inspect??current.P?.[0];
+      if(x!==undefined){
+        c.setLineDash([3,4]);stroke([ax(x),y0],[ax(x),y0+S],action.roots[x]?'#82babc':'#fa938a',1.6);c.setLineDash([]);
+      }
+    }
+    hitAreas[id]=pixels;
+    const small=g.q>200;
+    for(let k=0;k<g.q;k++){
+      const active=inCycle.has(k);
+      dot(pixels[k],small?(wheel?1.15:1.65):3,active?'#baabff':'#65758b');
+    }
+    const pathLength=Math.min(6,index);
+    for(let j=pathLength;j>0;j--){
+      c.globalAlpha=(7-j)/10;
+      stroke(pixels[orbit[index-j]],pixels[orbit[index-j+1]],color,1.6);
+    }
+    c.globalAlpha=1;
+    const A=pixels[current.k],B=pixels[orbit[(index+1)%orbit.length]];
+    stroke(A,B,'#0a111bcc',4);stroke(A,B,pinColor,1.8);
+    if(Math.hypot(B[0]-A[0],B[1]-A[1])>40){
+      const angle=Math.atan2(B[1]-A[1],B[0]-A[0]);
+      const head=B.map((b,i)=>.7*b+.3*A[i]);
+      for(const d of [-.5,.5])stroke(head,[head[0]-8*Math.cos(angle+d),head[1]-8*Math.sin(angle+d)],pinColor,2);
+    }
+    c.save();c.translate(...B);c.rotate(Math.PI/4);c.strokeStyle=pinColor;c.lineWidth=2;
+    c.fillStyle='#162130';c.fillRect(-6,-6,12,12);c.strokeRect(-6,-6,12,12);c.restore();
+    dot(A,9,'#101925');dot(A,7,color);dot(A,4.6,'#fff');
+    if(wheel){
+      // Avoid covering a diameter during negation.
+      const distance=Math.hypot((A[0]+B[0]-W)/2,(A[1]+B[1]-H)/2);
+      if(distance>40){
+        dot([W/2,H/2],34,'#101925ee');
+        text(W/2,H/2-11,'k',color);
+        text(W/2,H/2+10,current.k,'#fff',20);
+      }
+    }
+  }
+  const {c,W,text}=surface('strip');
+  const pad=7,span=W-2*pad,s=span/g.p;
+  for(let x=0;x<g.p;x++){
+    c.fillStyle=['#596980','#ffda68','#6fe0cc'][action.roots[x]];
+    c.fillRect(pad+s*x,6,Math.max(.5,s-(s>3?1:0)),19);
+  }
+  const x=inspect??current.P?.[0];
+  if(x!==undefined){
+    c.strokeStyle='#fff';c.lineWidth=2;
+    c.strokeRect(pad+s*(x+.5)-Math.max(3,s/2),3,Math.max(6,s),25);
+  }
+  for(let i=0;i<=4;i++){
+    const v=Math.round(i*(g.p-1)/4);
+    text(pad+span*i/4,39,v,'#b5c7dc',11,i===0?'left':i===4?'right':'center');
+  }
+}
+for(const id of ['wheel','curve'])$(id).onclick=e=>{
+  const box=$(id).getBoundingClientRect();
+  let best=Infinity,k=0;
+  hitAreas[id].forEach(([x,y],i)=>{
+    const d=Math.hypot(x-e.clientX+box.left,y-e.clientY+box.top);
+    if(d<best){best=d;k=i}
+  });
+  if(best<18)chooseScalar(k);
+};
+$('strip').onclick=e=>{
+  const box=$('strip').getBoundingClientRect();
+  inspect=Math.max(0,Math.min(g.p-1,Math.floor((e.clientX-box.left-7)*g.p/(box.width-14))));
+  stopPlay();showFiber();paint();
+};
+new ResizeObserver(paint).observe($('wheel'));
+init();
+new ResizeObserver(draw).observe(plot);
+</script>
+</body>
+</html>

@@ -48,7 +48,12 @@ def j0_order(p: int, b: int) -> int:
 
     with pi primary. One modular sqrt + one modexp -- full cryptographic size,
     no scan. (Cross-checked against the brute Curve.toy count and secp256k1.)"""
-    pi = eisenstein_prime(p)
+    return _j0_order_from_primary(eisenstein_prime(p), b)
+
+
+def _j0_order_from_primary(pi: Eis, b: int) -> int:
+    """Same order formula when the primary prime over p is already known."""
+    p = pi.norm()
     r = (-pi.a * pow(pi.b, -1, p)) % p                   # w -> r in Z[w]/pi = F_p
     z = pow(4 * b % p, (p - 1) // 6, p)
     chi = next(u for u in UNITS if (u.a + u.b * r) % p == z)
@@ -141,18 +146,28 @@ def _roots_of_unity(p: int, m: int) -> list[int]:
     raise ValueError(f"no primitive {m}-th root of unity mod {p}")
 
 
+def frobenius_from_orders(p: int, order: int) -> Eis:
+    """Oriented pi with norms p and order for pi and pi-1 (note 130).
+
+    This checks the CM norm equations. Primality and curve model checks
+    belong to the caller.
+    """
+    t = p + 1 - order
+    d = 4*p - t*t
+    if d <= 0:
+        raise ValueError("expected a nonreal CM period")
+    f = isqrt(d // 3)
+    if 3*f*f != d or (t+f) % 2:
+        raise ValueError("not a j=0 CM curve with this (p, order)")
+    return Eis((t+f)//2, f)
+
+
 class Curve:
     def __init__(self, p: int, b: int, order: int, name: Optional[str] = None):
         self.p, self.b, self.order, self.name = p, b, order, name
 
-        t = p + 1 - order                              # Frobenius trace
-        f = isqrt((4 * p - t * t) // 3)
-        if t * t + 3 * f * f != 4 * p or (t + f) % 2 != 0:
-            raise ValueError("not a j=0 CM curve with this (p, order)")
-        self.t = t
-        self.pi = Eis((t + f) // 2, f)                 # canonical Frobenius, N = p
-        if self.pi.norm() != p:
-            raise ValueError("N(pi_E) != p")
+        self.pi = frobenius_from_orders(p, order)
+        self.t = self.pi.trace()
         self.beta = (-self.pi.a) * pow(self.pi.b, -1, p) % p   # omega mod pi_E
         self._rootcache = {}
 

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One index, one point</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09131e;color:#ecf3f4;font:15px/1.5 system-ui,sans-serif;--c:#bea1ff;--e:#56e1ce;--f:#ffb969}
+main{max-width:1100px;margin:auto;padding:26px 22px}header,.bar,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+small,label{font-size:12px;letter-spacing:.09em;color:#abc0d1;text-transform:uppercase}h1{margin:3px 0;font:normal clamp(26px,4vw,40px) Georgia,serif}
+button,select{font:inherit;color:inherit;background:#17293b;border:1px solid #365169;border-radius:8px;padding:8px 13px;cursor:pointer}
+button:hover,select:hover{background:#234058}button:focus-visible,select:focus-visible{outline:2px solid white}
+#play{background:var(--e);color:#09222c;min-width:84px;font-weight:650}
+#stage{display:block;width:100%;height:clamp(315px,45vw,475px);cursor:grab;touch-action:none}
+#stage:active{cursor:grabbing}
+#scene{display:flex;align-items:center}
+#stage{min-width:0}
+#detail{flex:0 0 34%;background:#102333;border-radius:12px;margin-right:14px;text-align:center;padding:10px 0}
+#zoom{display:block;width:100%;aspect-ratio:1.1}
+#detail[hidden]{display:none}
+#scaleNote{text-align:center;padding:5px 12px 10px}
+.sector{display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:7px;padding:8px}
+.sector button{font-size:14px;padding:5px 10px}
+.sector [aria-pressed=true]{color:#081421;background:#bea1ff}
+#phase{font-variant-numeric:tabular-nums;color:#d8caff}
+.controls{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:740px){#scene{display:block}#detail{margin:0 12px}#zoom{height:245px}}
+.figure{background:radial-gradient(ellipse,#152b3b,#0d1c2a 74%);border:1px solid #243c4f;border-radius:15px;margin:15px 0 12px}
+.legend{padding:12px 17px 0}.c{color:var(--c)}.e{color:var(--e)}.f{color:var(--f)}.hint{font-size:13px;color:#aec3d1}
+#readout{font-variant-numeric:tabular-nums;min-width:118px}#step{accent-color:var(--e);flex:1;min-width:120px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:15px 0}
+article{padding:14px 18px;background:#112233;border-radius:11px}strong{font:600 16px system-ui}output{font:16px monospace}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}progress{accent-color:currentColor;width:100%;height:8px;display:block}
+p{margin:6px 0;color:#bfd1dd}#message{padding:0 17px 14px;text-align:center;color:#d4e3ed;min-height:38px}
+details{margin-top:18px;color:#c6d8e5}summary{cursor:pointer}code{color:white}
+.options{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;padding:0 10px 9px}
+.options label{cursor:pointer;letter-spacing:0;text-transform:none;font-size:14px}
+input[type=checkbox]{accent-color:var(--c);vertical-align:middle}
+#stage.split{height:clamp(230px,30vw,370px)}
+@media(max-width:800px){.cards{grid-template-columns:1fr}#stage.split{height:660px}main{padding:13px}button,select{padding:7px;font-size:14px}.legend{font-size:13px}.hint{font-size:12px}#step{order:5;flex-basis:100%}}
+[hidden]{display:none!important}
+.plots{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.plots svg{width:100%;display:block}.plots g{cursor:pointer}.plots g:hover circle{stroke:white}
+.settings{margin-top:16px}.settings label{flex:1;min-width:165px}
+.settings select{display:block;width:100%;margin-top:4px;color:#ecf3f4;font-size:15px}
+#transition{text-align:center;font:clamp(13px,2vw,19px) monospace;padding:10px 4px 18px}
+#index{flex:1;accent-color:var(--e)}#run{background:var(--e);color:#09131e;min-width:72px}
+#listing{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:4px;margin:10px 0}
+#listing button{font:14px monospace}#listing [aria-pressed=true]{border-color:var(--e);color:var(--e)}
+@media(max-width:660px){.plots{grid-template-columns:1fr}#index{flex-basis:100%;order:6}.settings label{min-width:140px}}
+</style>
+<main>
+<header><div><small>197 &nbsp; / &nbsp; Scalar and point cycles</small><h1 id="title">One index, one point</h1></div>
+</header>
+<section id="addition">
+<p id="intro"></p>
+<div class="bar settings">
+<label>Index field → point group<select id="destination"><option>E field → F points · 79</option><option>F field → E points · 97</option></select></label>
+<label>Generator G<select id="generator"></select></label>
+<label>Starting point P₀<select id="offset"></select></label>
+<button id="canonical">Set 0 ↔ 𝒪</button>
+</div>
+<div class="figure">
+<div class="legend"><strong class="e" id="indexTitle"></strong><strong id="law"></strong><strong class="f" id="pointTitle"></strong></div>
+<div class="plots">
+<svg id="clock" viewBox="0 0 440 420" aria-label="Select a scalar index on the additive cycle"></svg>
+<svg id="points" viewBox="0 0 440 420" aria-label="Select an affine point to see its index"></svg>
+</div>
+<div class="options"><label><input type="checkbox" id="wholePath"> Show full addition path</label><span class="hint">Select any index or point · White outline marks the next step</span></div>
+<div id="transition"></div>
+</div>
+<div class="bar"><button id="run">Play</button><button id="minus">−1</button><button id="plus">+1 · Add G</button>
+<input id="index" type="range" min="0" value="0" aria-label="Index"><output id="position"></output><button id="zero">Index 0</button></div>
+<p id="explain"></p>
+<details><summary id="tableTitle"></summary><div id="listing"></div></details>
+<p class="hint">The coordinates on the right are plotted as residues in the target field. 𝒪 is the identity. The line follows addition order. All labels come from enumerating these small example groups.</p>
+</section>
+</main>
+<script>
+const data=/*DATA*/[{"p":79,"q":97,"multiples":[null,[50,5],[78,9],[1,2],[13,15],[32,67],[43,6],[36,72],[55,2],[66,52],[46,66],[23,77],[57,40],[76,23],[25,67],[53,53],[74,6],[10,23],[51,31],[22,12],[12,25],[28,25],[41,73],[9,10],[75,52],[56,9],[70,8],[24,70],[31,66],[21,10],[72,56],[67,31],[54,40],[17,27],[30,8],[64,5],[44,74],[58,8],[2,13],[38,72],[71,53],[39,54],[34,53],[4,15],[47,39],[49,10],[5,7],[62,64],[40,31],[40,48],[62,15],[5,72],[49,69],[47,40],[4,64],[34,26],[39,25],[71,26],[38,7],[2,66],[58,71],[44,5],[64,74],[30,71],[17,52],[54,39],[67,48],[72,23],[21,69],[31,13],[24,9],[70,71],[56,70],[75,27],[9,69],[41,6],[28,54],[12,54],[22,67],[51,48],[10,56],[74,73],[53,26],[25,12],[76,56],[57,39],[23,2],[46,13],[66,27],[55,77],[36,7],[43,73],[32,12],[13,64],[1,77],[78,70],[50,74]]},{"p":97,"q":79,"multiples":[null,[1,43],[59,61],[86,41],[72,26],[57,92],[14,79],[3,41],[94,50],[96,2],[8,56],[38,13],[34,86],[27,26],[5,79],[75,67],[87,13],[95,71],[45,12],[29,12],[78,18],[62,2],[46,27],[61,43],[35,54],[58,27],[11,50],[69,84],[26,86],[16,67],[36,95],[28,61],[90,27],[10,36],[89,47],[6,67],[82,92],[23,85],[55,92],[37,86],[37,11],[55,5],[23,12],[82,5],[6,30],[89,50],[10,61],[90,70],[28,36],[36,2],[16,30],[26,11],[69,13],[11,47],[58,70],[35,43],[61,54],[46,70],[62,95],[78,79],[29,85],[45,85],[95,26],[87,84],[75,30],[5,18],[27,71],[34,11],[38,84],[8,41],[96,95],[94,47],[3,56],[14,18],[57,5],[72,71],[86,56],[59,36],[1,54]]}]/*DATA*/;
+const $=id=>document.getElementById(id), tau=Math.PI*2;
+// The selected point group has the same size as the other curve's base field.
+let index=0,runTimer=null;
+function group(){return data[1-$('destination').selectedIndex]}
+function showPoint(P){return P?'('+P.join(', ')+')':'𝒪'}
+function setGroup(){
+ const D=group();
+ const options=D.multiples.slice(1).map((P,i)=>'<option value="'+(i+1)+'">'+showPoint(P)+'</option>').join('');
+ $('generator').innerHTML=options;
+ $('offset').innerHTML='<option value="0">𝒪 · canonical</option>'+options;
+ refreshWalk();
+}
+function walk(){
+ const D=group(), q=D.q, g=+$('generator').value, b=+$('offset').value;
+ const shift=D.multiples.findIndex((_,i)=>i*g%q===b);
+ return {D,q,g,shift,rows:Array.from({length:q},(_,i)=>D.multiples[(b+i*g)%q])};
+}
+function refreshWalk(){
+ pauseWalk();
+ const {D,q,rows,shift}=walk(),forward=D===data[1],source=forward?'E':'F',target=forward?'F':'E';
+ $('index').max=q-1;
+ $('intro').textContent=source+' uses the field of '+q+' elements. Each element is one scalar index for the '+q+' points on '+target+'. Fix G, then advance both sides together.';
+ $('law').textContent=shift?'Pᵢ = ['+shift+' + i]G':'Pᵢ = [i]G';
+ $('indexTitle').textContent=source+' field · mod '+q;
+ $('pointTitle').textContent=target+' points · coordinates mod '+D.p;
+ $('explain').textContent=shift?'Translated walk '+shift+' of '+(q-1)+'. Index 0 starts at ['+shift+']G. The identity occurs at index '+(q-shift)+'.':'Canonical walk · Of the '+q+' possible starts for this G, only this one pairs 0 with 𝒪. Index 1 gives G and index '+(q-1)+' gives −G.';
+ $('tableTitle').textContent='All '+q+' index → point pairs';
+ $('listing').innerHTML=rows.map((P,i)=>'<button data-i="'+i+'">'+i+' → '+showPoint(P)+'</button>').join('');
+ selectIndex(0);
+}
+function selectIndex(value){
+ const {D,q,g,rows}=walk();
+ index=(value+q)%q;
+ const next=(index+1)%q;
+ $('index').value=index;
+ $('position').textContent='Index '+index+' / '+(q-1);
+ $('transition').textContent=index+' → '+next+'     ·     '+showPoint(rows[index])+' + '+showPoint(D.multiples[g])+' = '+showPoint(rows[next]);
+ const clock=i=>[220+163*Math.sin(i*tau/q),210-163*Math.cos(i*tau/q)];
+ const xy=i=>rows[i]?[39+367*rows[i][0]/(D.p-1),386-340*rows[i][1]/(D.p-1)]:[40,19];
+ const text=(x,y,s,size=12,color='#abc0d1')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="middle" fill="'+color+'">'+s+'</text>';
+ function plot(at,mode){
+  const color=mode?'#ffb969':'#56e1ce';
+  let svg='';
+  if(mode){
+   for(let j=0;j<=4;j++){
+    const v=Math.round(j*(D.p-1)/4),x=39+367*v/(D.p-1),y=386-340*v/(D.p-1);
+    svg+='<path d="M'+x+' 46V386 M39 '+y+'H406" stroke="#324658" stroke-width=".8"/>'+text(18,y+4,v)+text(x,405,v);
+   }
+   svg+=text(70,24,'𝒪',16)+text(425,390,'x')+text(39,37,'y');
+  }else{
+   svg+=text(220,146,'INDEX',13)+text(220,210,index,54,color)+text(220,246,'↔  '+showPoint(rows[index]),24,'#eef6ff')+text(220,282,'+1   →   '+next,16);
+  }
+  const path=(ids,opacity,width)=>'<polyline points="'+ids.map(i=>at(i).join(',')).join(' ')+'" fill="none" stroke="'+color+'" opacity="'+opacity+'" stroke-width="'+width+'"/>';
+  if(!mode||$('wholePath').checked)svg+=path(Array.from({length:q+1},(_,i)=>i%q),mode ? .22 : .55,1);
+  svg+=path([(index+q-1)%q,index],.5,2)+path([index,next],1,2.5);
+  for(const i of [...rows.keys()].filter(i=>i!==index&&i!==next).concat(next,index)){
+   const [x,y]=at(i),active=i===index;
+   svg+='<g data-i="'+i+'"><title>'+i+' ↔ '+showPoint(rows[i])+'</title>';
+   if(!mode){
+    const label=i%5===0||active||i===next;
+    if(label){
+     const factor=active ? .74 : i===next ? .87 : 1.13;
+     svg+=text(220+(x-220)*factor,214+(y-210)*factor,i,12,active?color:'#dae5ec');
+    }
+   }
+   svg+='<circle cx="'+x+'" cy="'+y+'" r="7" fill="transparent"/><circle cx="'+x+'" cy="'+y+'" r="'+(active?7:i===next?5:3)+'" fill="'+(i===next?'#112233':color)+'" stroke="'+(active||i===next?'white':'none')+'" stroke-width="2"/></g>';
+  }
+  return svg;
+ }
+ $('clock').innerHTML=plot(clock,false);
+ $('points').innerHTML=plot(xy,true);
+ for(const button of $('listing').children)button.setAttribute('aria-pressed',+button.dataset.i===index);
+}
+function pauseWalk(){clearInterval(runTimer);runTimer=null;$('run').textContent='Play'}
+$('run').onclick=()=>{if(runTimer)return pauseWalk();$('run').textContent='Pause';runTimer=setInterval(()=>selectIndex(index+1),600)};
+for(const id of ['clock','points','listing'])$(id).onclick=e=>{
+ const item=e.target.closest('[data-i]');
+ if(item){pauseWalk();selectIndex(+item.dataset.i)}
+};
+$('destination').onchange=setGroup;
+$('generator').onchange=$('offset').onchange=refreshWalk;
+$('wholePath').onchange=()=>selectIndex(index);
+$('canonical').onclick=()=>{$('offset').value=0;refreshWalk()};
+$('index').oninput=e=>{pauseWalk();selectIndex(+e.target.value)};
+$('minus').onclick=()=>{pauseWalk();selectIndex(index-1)};
+$('plus').onclick=()=>{pauseWalk();selectIndex(index+1)};
+$('zero').onclick=()=>{pauseWalk();selectIndex(0)};
+
+setGroup();
+
+</script></html>

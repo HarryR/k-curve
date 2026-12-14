@@ -1,0 +1,16 @@
+"""Public secp256k1 verification fixtures generated locally with cryptography."""
+
+Q = (0x826d4c57c1a9f8032dc09b60da603c62ee25fdf244214a10c880ecfc67c71687,
+     0x8520a594678a9b7f473a19776b9d0b35396ed406fc779bed3873748cb07a2c06)
+
+SAMPLES = (
+    (b'K-curves reference',
+     0x8f8127417a21b574fc8555aec3d8b0bc92d73c630b8a1a90f1e6c0f3f1d43977,
+     0xf11080e9e0f386996e822aaa325df577adc8f7e222cb73a48c93a8881625098d),
+    (b'K-curves rotation',
+     0x9bad9d763a25e184666dfa036ab4248ee3e8d032dc28c7c7c72456c0d597736c,
+     0x600f303a7bd6bcc37223455710dff34e5489d16549107b09605712018408dd63),
+    (b'K-curves translation',
+     0x28207a043c5f8675a79bdb16ad25770c655478af0326edfaaa448f34f3da7954,
+     0xfde40eab4fb7143df9cb134b28a15a8e780ad5695ed675112865ecaa33f37625),
+)

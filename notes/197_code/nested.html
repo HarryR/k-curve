@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three clocks on nested tori</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09131e;color:#ecf3f4;font:15px/1.5 system-ui,sans-serif;--c:#bea1ff;--e:#56e1ce;--f:#ffb969}
+main{max-width:1100px;margin:auto;padding:26px 22px}header,.bar,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+small,label{font-size:12px;letter-spacing:.09em;color:#abc0d1;text-transform:uppercase}h1{margin:3px 0;font:normal clamp(26px,4vw,40px) Georgia,serif}
+button,select{font:inherit;color:inherit;background:#17293b;border:1px solid #365169;border-radius:8px;padding:8px 13px;cursor:pointer}
+button:hover,select:hover{background:#234058}button:focus-visible,select:focus-visible{outline:2px solid white}
+#play{background:var(--e);color:#09222c;min-width:84px;font-weight:650}
+#stage{display:block;width:100%;height:clamp(315px,45vw,475px);cursor:grab;touch-action:none}
+#stage:active{cursor:grabbing}
+#scene{display:flex;align-items:center}
+#stage{min-width:0}
+#detail{flex:0 0 34%;background:#102333;border-radius:12px;margin-right:14px;text-align:center;padding:10px 0}
+#zoom{display:block;width:100%;aspect-ratio:1.1}
+#detail[hidden]{display:none}
+#scaleNote{text-align:center;padding:5px 12px 10px}
+.sector{display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:7px;padding:8px}
+.sector button{font-size:14px;padding:5px 10px}
+.sector [aria-pressed=true]{color:#081421;background:#bea1ff}
+#phase{font-variant-numeric:tabular-nums;color:#d8caff}
+.controls{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:740px){#scene{display:block}#detail{margin:0 12px}#zoom{height:245px}}
+.figure{background:radial-gradient(ellipse,#152b3b,#0d1c2a 74%);border:1px solid #243c4f;border-radius:15px;margin:15px 0 12px}
+.legend{padding:12px 17px 0}.c{color:var(--c)}.e{color:var(--e)}.f{color:var(--f)}.hint{font-size:13px;color:#aec3d1}
+#readout{font-variant-numeric:tabular-nums;min-width:118px}#step{accent-color:var(--e);flex:1;min-width:120px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:15px 0}
+article{padding:14px 18px;background:#112233;border-radius:11px}strong{font:600 16px system-ui}output{font:16px monospace}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}progress{accent-color:currentColor;width:100%;height:8px;display:block}
+p{margin:6px 0;color:#bfd1dd}#message{padding:0 17px 14px;text-align:center;color:#d4e3ed;min-height:38px}
+details{margin-top:18px;color:#c6d8e5}summary{cursor:pointer}code{color:white}
+.options{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;padding:0 10px 9px}
+.options label{cursor:pointer;letter-spacing:0;text-transform:none;font-size:14px}
+input[type=checkbox]{accent-color:var(--c);vertical-align:middle}
+#stage.split{height:clamp(230px,30vw,370px)}
+@media(max-width:800px){.cards{grid-template-columns:1fr}#stage.split{height:660px}main{padding:13px}button,select{padding:7px;font-size:14px}.legend{font-size:13px}.hint{font-size:12px}#step{order:5;flex-basis:100%}}
+</style>
+<main>
+<header><div><small>197 &nbsp; / &nbsp; Doubling and rotation</small><h1>Three tori, one walk</h1></div>
+<div class="controls"><select id="radii" aria-label="Major radius scale"><option>Original spacing</option><option>Compressed radii</option></select><select id="view" aria-label="Torus layout"><option>Nested tori</option><option>Side by side</option><option>From above</option></select></div></header>
+<p>Every 208 doublings, all three longitudes advance by 120°. Compare the same position on each of the three sheets.</p>
+<div class="sector">
+<button id="full" aria-pressed="true">Full walk · 624</button>
+<button id="fold" aria-pressed="false">Quotient · 208</button>
+<button class="c" id="jump">+208 · Rotate</button>
+</div>
+<div class="figure">
+<div class="legend" id="legend"><span class="c">● Common &nbsp; 624 steps</span><span class="f">● F · field 97 · 39 steps</span><span class="e">● E · field 79 · 48 steps</span></div>
+<div id="scene"><canvas id="stage" aria-label="Three tori in order from outside inward, common, F over 97 and E over 79. Teal and amber track the two curves. Violet tracks the shared step and their relative phase."></canvas>
+<div id="detail"><small>Inner pair · enlarged</small><canvas id="zoom" aria-label="Magnified view of E and F at the same relative scale"></canvas><span class="hint">F · field 97 outside E · field 79</span></div></div>
+<div class="sector"><output id="phase"></output>
+<button id="s0" title="First representative">0°</button><button id="s1" title="Second representative">120°</button><button id="s2" title="Third representative">240°</button></div>
+<div id="scaleNote" class="hint"></div>
+<div class="options">
+<label><input id="trace" type="checkbox"> Trace paths</label>
+<label><input id="axes" type="checkbox"> Tangent &amp; normal</label>
+<span class="hint">Drag to rotate · Hollow dots mark the start</span></div>
+<div id="message" aria-live="polite"></div>
+</div>
+<div class="bar"><button id="play">Play</button><button id="back" aria-label="Previous step">−1</button><button id="next">Double</button><input id="step" type="range" min="0" max="624" value="0" aria-label="Doubling step"><output id="readout"></output><button id="reset">Reset</button></div>
+<div class="cards"><article id="common" class="c"></article><article id="curveF" class="f"></article><article id="curveE" class="e"></article></div>
+<div class="bar"><button id="three">+3 · F matrix return</button><button id="forty" class="e">+48 · E point return</button><button id="thirty" class="f">+39 · F point return</button><button id="both">All return</button></div>
+<details open><summary>Reading the three clocks</summary>
+<p>The spokes mark center-circle longitudes. A marker on the tube can sit above or below the spoke. The three angle buttons select the same within-sheet step at offsets 0, 208 and 416. In the full walk the clock angles increase by 120° per jump while both affine points transform by φ² (−120°).</p>
+<p>The quotient wraps each 120° sector onto one circle. It triples the longitudes and uses relative angles around the tubes. The three representatives now draw exactly the same paths and markers. The cards and slider retain the full step so you can see which affine points were identified.</p>
+<p>From outside in, the common ring carries both curves, F over field 97 sits in the middle and E over field 79 sits inside. Original spacing preserves the drawn radii while the angular speeds follow each curve’s doubling period. The markers also wind around the tubes, so their full path lengths can differ. Compressed radii spread the rings apart for inspection.</p>
+<p>Reset, then advance three steps. The constant matrix on F has completed a cycle. Its point has moved three places and the local frame has changed. Advance 48 steps to hold E fixed and watch the amber dot move. The teal dot also moves around its tube, on the same teal cross-section.</p>
+<p>In the full walk, each curve uses its own phase around the hole and its partner’s phase around the tube. The common torus uses the shared phase C around the hole and the difference F − E around the tube. Its 48 mesh sections each span 13 steps.</p>
+<p>In turns modulo one, <code>E = 13C</code>, <code>F = 16C</code> and <code>C = 5E − 4F</code>. At step n the common scalar is <code>2ⁿ mod 7663</code>. Reducing it modulo 97 and 79 gives the multipliers of the two marked points.</p>
+<p>The dashed line joins simultaneous samples. Trace paths shows the continuous winding between samples. The colored arrows are forward tangents and the white arrows are outward surface normals on the drawn tori. These depend on the chosen radii and angular coordinates. The tangent vectors in the cards are separate finite-field measurements.</p>
+<p>One lap through the sixfold orbits takes 8 steps on E and 13 on F. Each lap advances the rotation by −1 or −2 sixths respectively. The rotation label counts completed laps relative to the first visit at that longitude within the lap.</p>
+</details>
+</main>
+<script>
+const data=/*DATA*/[{"p":79,"q":97,"lap":8,"shift":5,"h":24,"A":[0,24,1,17],"order":48,"points":[[50,5],[78,9],[13,15],[55,2],[74,6],[54,40],[17,52],[67,31],[64,74],[24,70],[4,64],[23,77],[41,73],[47,39],[66,27],[51,48],[44,5],[56,9],[62,15],[1,2],[43,6],[57,40],[75,52],[40,31],[50,74],[78,70],[13,64],[55,77],[74,73],[54,39],[17,27],[67,48],[64,5],[24,9],[4,15],[23,2],[41,6],[47,40],[66,52],[51,31],[44,74],[56,70],[62,64],[1,77],[43,73],[57,39],[75,27],[40,48]],"vectors":[[30,62],[19,59],[26,77],[13,52],[41,8],[51,6],[30,71],[27,45],[9,66],[61,73],[71,31],[75,63],[36,34],[39,65],[9,45],[16,53],[58,4],[42,14],[45,33],[62,11],[74,26],[67,59],[58,53],[68,8],[49,17],[60,20],[53,2],[66,27],[38,71],[28,73],[49,8],[52,34],[70,13],[18,6],[8,48],[4,16],[43,45],[40,14],[70,34],[63,26],[21,75],[37,65],[34,46],[17,68],[5,53],[12,20],[21,26],[11,71]]},{"p":97,"q":79,"lap":13,"shift":4,"h":35,"A":[35,0,0,35],"order":3,"points":[[1,43],[59,61],[72,26],[94,50],[87,13],[90,27],[75,30],[36,2],[29,12],[55,92],[86,56],[14,18],[34,11],[35,43],[28,61],[95,26],[89,50],[38,13],[46,27],[6,30],[96,2],[45,12],[82,92],[3,56],[5,18],[26,11],[61,43],[10,61],[27,26],[11,50],[69,13],[58,27],[16,30],[62,2],[23,12],[57,92],[8,56],[78,18],[37,11]],"vectors":[[14,87],[38,85],[16,18],[61,84],[36,92],[59,54],[75,89],[25,20],[3,44],[29,74],[9,81],[58,32],[13,73],[5,38],[69,65],[75,48],[1,30],[96,19],[28,47],[6,11],[2,21],[8,85],[45,68],[24,22],[90,53],[67,33],[78,69],[87,44],[6,31],[35,80],[62,83],[10,93],[16,94],[70,56],[86,65],[23,52],[64,91],[46,12],[17,88]]}]/*DATA*/;
+const $=id=>document.getElementById(id), canvas=$('stage'), tau=Math.PI*2;
+let folded=false,n=0,yaw=-.65,tilt=.82,timer=null,drag=null;
+// Each row describes one marked doubling cycle, ordered outside in.
+const rings=[
+ {label:'Common', radius:624, period:624, tubeTurns:3, color:'#bea1ff', compressed:.88},
+ {label:'F · field 97', radius:48, period:39, tubeTurns:13, color:'#ffb969', compressed:.578},
+ {label:'E · field 79', radius:39, period:48, tubeTurns:16, color:'#56e1ce', compressed:.286}
+];
+// The quotient coordinates are (3C,F−E), (3F,E−F), (3E,F−E).
+function winding(ring, step, quotient){
+ const period=quotient?208:624;
+ return {major:624/ring.period,minor:quotient?(ring.period===39?-1:1):ring.tubeTurns,
+         phase:tau*(step%period)/period};
+}
+function draw(){
+ const exact=$('radii').selectedIndex===0, split=$('view').selectedIndex===1;
+ $('detail').hidden=!exact;
+ $('scaleNote').textContent=exact
+   ? 'Display radii C : F : E = 624 : 48 : 39 · Ordered by field size'
+   : split ? 'Equal display sizes for comparing the three paths' : 'Compressed spacing · All phase angles preserved';
+ render(canvas,exact,split,false);
+ if(exact)render($('zoom'),true,false,true);
+}
+function render(surface,exact,split,detail){
+ const w=surface.clientWidth,h=surface.clientHeight,d=window.devicePixelRatio||1;
+ surface.width=w*d;surface.height=h*d;
+ const ctx=surface.getContext('2d');
+ ctx.scale(d,d);
+ const top=$('view').selectedIndex===2, stacked=split&&window.innerWidth<=800;
+ const angle=top?0:tilt,cos=Math.cos(angle),sin=Math.sin(angle);
+ const scale=Math.min(w/(split&&!stacked?6.45:2.18),h/(stacked?6.25:2.1));
+ const active=detail?rings.slice(1):rings, marker=[];
+ function line(points,color,width,opacity,dash=[]){
+  ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.strokeStyle=color;ctx.globalAlpha=opacity;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+ }
+ function dot([x,y],color,r,solid){
+  ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fillStyle=solid?color:'#0d1c2a';ctx.fill();
+  ctx.strokeStyle=solid?'#fff':color;ctx.lineWidth=1.7;ctx.stroke();
+ }
+ for(const [j,ring] of active.entries()){
+  const {major,minor,phase}=winding(ring,n,folded);
+  const col=ring.color, sections=Math.min(48,ring.period/(folded?3:1));
+  const u=major*phase, v=minor*phase;
+  const R=exact ? .88*ring.radius/active[0].radius : split ? .78 : ring.compressed;
+  // Similar tube profiles in both scales. The closest pair has radii 48 and 39.
+  const r=.07*R;
+  const tiny=scale*R<35;
+  const cx=split&&!stacked?w*(j+.5)/3:w/2,cy=stacked?h*(j+.5)/3:h/2;
+  if(j===0||split){
+   const project=(a,l)=>[cx+scale*l*Math.cos(a+yaw),cy+scale*l*cos*Math.sin(a+yaw)];
+   for(let k=0;k<(folded?1:3);k++){
+    const a=k*tau/3,lit=n%208===0&&(folded||k===Math.floor(n%624/208));
+    const color=lit?'#ffefae':'#a9bcd4';
+    line([[cx,cy],project(a,.98)],color,lit?2:1.3,lit?.95:.65,[4,4]);
+    const [x,y]=project(a,1.025);
+    ctx.font='bold 12px system-ui';ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(folded?'0°':(120*k)+'°',Math.max(19,Math.min(w-19,x)),Math.max(9,Math.min(h-9,y)));
+   }
+  }
+  function pos(a,b,rad=r){
+   const radius=R+rad*Math.cos(b), x=radius*Math.cos(a+yaw),y=radius*Math.sin(a+yaw),z=rad*Math.sin(b);
+   return [cx+scale*x,cy+scale*(cos*y-sin*z)];
+  }
+  function curve(fn,count,col,width,opacity){
+   line(Array.from({length:count+1},(_,i)=>fn(tau*i/count)),col,width,opacity);
+  }
+  const trace=$('trace').checked;
+  if(!tiny)for(let k=0;k<10;k++)curve(a=>pos(a,tau*k/10),100,col,.85,trace ? .08:.19);
+  if(!tiny)for(let k=0;k<sections;k++){
+   const a=tau*k/sections;curve(b=>pos(a,b),36,col,1,trace ? .13:.27);
+   const [x,y]=pos(a,v);ctx.fillStyle=col;ctx.fillRect(x-1,y-1,2,2);
+  }
+  if(trace&&!tiny)curve(t=>pos(major*t,minor*t),major*144+240,col,1.2,.62);
+  curve(a=>pos(a,v),150,col,1.4,trace ? .35:.79);
+  if(!tiny)curve(b=>pos(u,b),72,col,2.7,1);
+  if(!tiny)dot(pos(0,0),col,8,false);
+  if(n%208===0&&!tiny){
+   const center=pos(u,0,0);
+   line([center,pos(u,v)],'#ffefae',1.5,.95);
+   dot(center,'#ffefae',2.5,true);
+  }
+  const point=pos(u,v);
+  marker.push(point);
+  if($('axes').checked&&!tiny){
+   function arrow([dx,dy],color){
+    const len=Math.hypot(dx,dy);
+    if(len<.001)return;
+    const x=dx/len,y=dy/len,size=Math.min(39,scale*.24);
+    const tip=[point[0]+x*size,point[1]+y*size];
+    const wing=k=>[tip[0]-7*x+k*y,tip[1]-7*y-k*x];
+    line([point,tip],color,2,1);line([wing(4),tip,wing(-4)],color,2,1);
+   }
+   // Orthographic projections of the exact path derivative and unit normal.
+   const x=Math.cos(u+yaw),y=Math.sin(u+yaw),cv=Math.cos(v),sv=Math.sin(v);
+   const along=major*(R+r*cv),around=minor*r;
+   arrow([-along*y-around*sv*x,cos*(along*x-around*sv*y)-sin*around*cv],col);
+   arrow([cv*x,cos*cv*y-sin*sv],'white');
+  }
+ }
+ line(marker,'#eaf3fa',1.5,.87,[5,4]);
+ marker.forEach((m,i)=>dot(m,active[i].color,exact&&!detail&&i>0?2:5.5,true));
+}
+function update(value){
+ n=value<0?623:value>624?value%624:value;
+ const sheet=Math.floor(n%624/208);
+ $('phase').textContent='Quotient step '+(n%208)+' / 208 · Sheet offset';
+ for(let k=0;k<3;k++)$('s'+k).setAttribute('aria-pressed',k===sheet);
+ $('step').value=n;$('readout').textContent='Step '+n+' / 624';
+ data.forEach((D,j)=>{
+  const L=D.points.length,t=n%L, k=n%D.order, a=Math.floor(n/D.lap)*D.shift%6;
+  $(j?'curveF':'curveE').innerHTML='<div class="row"><strong>'+(j?'F':'E')+' · field '+D.p+'</strong><output>('+D.points[t].join(', ')+')</output></div>'+
+  '<div class="row">Point phase <output>'+t+' / '+L+'</output></div><progress value="'+t+'" max="'+L+'"></progress>'+
+  '<div class="row">Matrix phase <output>'+k+' / '+D.order+'</output></div><progress value="'+k+'" max="'+D.order+'"></progress>'+
+  '<div class="row hint">Lap position '+n%D.lap+' / '+D.lap+'<span>Rotation '+a+' / 6</span></div>'+
+  '<div class="row hint">Tangent vector <span>('+D.vectors[t].join(', ')+')</span></div>';
+ });
+ const t=n%624,gap=3*t%624;
+ let scalar=1;
+ for(let i=0;i<t;i++)scalar=2*scalar%7663;
+ $('common').innerHTML='<div class="row"><strong>C · common</strong><output>mod 7663</output></div>'+
+  '<div class="row">Shared phase <output>'+t+' / 624</output></div><progress value="'+t+'" max="624"></progress>'+
+  '<div class="row">F − E <output>'+gap+' / 624</output></div><progress value="'+gap+'" max="624"></progress>'+
+  '<div class="row hint">Common scalar <span>'+scalar+'</span></div>'+
+  '<div class="row hint">Marked multiples <span>E × '+scalar%97+' &nbsp; F × '+scalar%79+'</span></div>';
+ $('message').textContent=n===624?'All three phases have returned after 624 doublings.':
+ folded?'Steps '+[0,208,416].map(k=>k+n%208).join(' · ')+' share this position. The cards show step '+n+'.':
+ n%208===0?'Longitudes aligned at '+sheet*120+'°. Both points are at '+['their marks','φ² of their marks','φ of their marks'][sheet]+'.':
+ n%48===0?'E is back at its mark. C has advanced '+n/48+'/13 of a turn. F is at step '+n%39+' of 39.':
+ n%39===0?'F is back at its mark. C has advanced '+n/39+'/16 of a turn. E is at step '+n%48+' of 48.':
+ n%3===0?'F’s matrix has returned. Its point is still '+n%39+' steps from the start in the forward direction.':
+ 'E and F are at steps '+n%48+' and '+n%39+' of their respective cycles.';
+ draw();
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+$('play').onclick=()=>{if(timer)return stop();if(n===624)update(0);$('play').textContent='Pause';timer=setInterval(()=>{update(n+1);if(n===624)stop()},420)};
+function setMode(quotient){
+ folded=quotient;
+ $('full').setAttribute('aria-pressed',!folded);
+ $('fold').setAttribute('aria-pressed',folded);
+ rings.forEach((ring,i)=>{
+  $('legend').children[i].textContent='● '+ring.label+' · '+ring.period/(folded?3:1)+' steps';
+ });
+ update(n);
+}
+$('full').onclick=()=>setMode(false);
+$('fold').onclick=()=>setMode(true);
+for(let i=0;i<3;i++)$('s'+i).onclick=()=>{stop();update(n%208+208*i)};
+for(const [key,delta] of Object.entries({jump:208,back:-1,next:1,three:3,forty:48,thirty:39}))
+ $(key).onclick=()=>{stop();update(n+delta)};
+$('reset').onclick=()=>{stop();yaw=-.65;tilt=.82;update(0)};
+$('both').onclick=()=>{stop();update(624)};
+$('step').oninput=e=>{stop();update(+e.target.value)};
+$('view').onchange=()=>{canvas.classList.toggle('split',$('view').selectedIndex===1);draw()};
+$('radii').onchange=$('axes').onchange=$('trace').onchange=draw;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,tilt]};
+canvas.onpointermove=e=>{if(drag){yaw=drag[2]+(e.clientX-drag[0])*.01;tilt=Math.max(0,Math.min(1.5,drag[3]+(e.clientY-drag[1])*.01));draw()}};
+canvas.onlostpointercapture=()=>drag=null;
+window.onresize=draw;update(0);
+</script></html>

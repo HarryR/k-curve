@@ -14,7 +14,34 @@ $\{P,-P\}$. A CM-orbit trace supports multiplication by a known scalar, and
 computing the trace of a sum also needs the inputs' relative orientation.
 Recovering an unknown scalar $m$ from $P = [m]G$ remains a discrete-log problem.
 
+For the **map between the two marked curves**, start with the
+[review of notes 123–142](notes/143_map-review.md). A common address
+preserves both projections and their addition laws. On secp256k1 every
+outer point has a distinct nearest inner partner and the nearest reverse
+returns the original point. Evaluating that rule from a fresh affine point
+in [polylogarithmic time and space](notes/140_global-winding.md) remains open.
+
+For a reversible encoding that preserves the six CM symmetries,
+[CMTransfer](notes/202_cm-transfer.md) sends a signed point to a
+companion point and a tag in polylogarithmic time. The [compact tag](notes/203_transfer-fibres.md)
+needs at most five bits for the default placement. This
+correspondence uses different partners from the nearest rule.
+
 ## Start with the notes
+
+[Automorphisms and the A, B, C, D rectangle](AUTOS.md) follows two
+scalars across both curves. It connects the common tick, the six
+multiplicative groups and the information retained by sums and products.
+
+The [research review through note 186](notes/187_research-review.md)
+organizes the toolkit by the observations available at the start of a
+calculation. It covers coordinate orientation, paired motion, retained
+winding, scalar position and the outstanding research checklist.
+
+On the [marked 97/79 doubling walk](notes/199_paired-coordinates.md),
+the outer y-coordinate and inner x-coordinate together distinguish all
+624 steps. Two lookup tables with 55 entries in total recover the step
+from these synchronized readings. A single outer point repeats 13 times.
 
 Read the [research overview](notes/OVERVIEW.md) for the connections between
 lattice frames, CM torsion, pairings, and the rank-4 torus. The
@@ -35,6 +62,9 @@ and open questions to the relevant code.
 
 | Area | Entry points | What you can do |
 | --- | --- | --- |
+| Full Witt plane | [`FullWittPlane`](draft/full_witt_plane.py), [`WittAction`](draft/witt_action.py) | [Compose two-register actions](notes/186_witt-gl2.md) and measure the precision of a fixed linear observation. |
+| Paired jet multiplication | [`JetAlgebra`](draft/jet_algebra.py) | [Multiply paired states](notes/169_jet-product.md), exponentiate units, and compare ordinary jet addition with the Witt correction for lifted commands. |
+| Two arithmetic lifts | [`AffineJet`](draft/affine_jet.py), [`JetCover`](draft/jet_cover.py) | [Lift and lower points](notes/168_jet-lowering.md), retain the tangent over infinity, and compare addition and paired CM actions on both lifted groups. |
 | Points and lattice navigation | [`Coordinate`](draft/coordinate.py), [`Net`](draft/net.py), [`Frame`](draft/frame.py), [`Topograph2D`](draft/topograph.py) | Lift coordinates into Eisenstein integers, evaluate elliptic nets, navigate exact frames, or work with the $x$-only descent tree. |
 | Curves, extensions, and twists | [`Curve` and `Twist`](draft/curve.py), [`ExtensionCurve`](draft/extension.py), [`Family`](draft/family.py) | Compute group structure and counts of rational torsion abscissae from Frobenius, embed base-field points, realize sextic twists and torsion points, and explore BN254 and BLS12-381. |
 | Cyclotomic torus and Gaussian frames | [`Torus` and `Z12`](draft/torus.py), [`GaussFrame`](draft/gauss.py), [`QuarterTurnTwist`](draft/quarter_turn.py) | Compute torus fixed-point groups, round-trip Gaussian frames, and convert between quadratic-twist points and quarter-turn fixed pairs. |
@@ -295,6 +325,111 @@ assert frame.components(frame.tangent) == (1, 0)
 assert tuple(int(79*t) for t in pair.companion_turns(a)) == (35, 50, 64)
 ```
 
+### Read orientation from six translations
+
+[Note 138](notes/138_translated-harmonics.md) uses six translated
+x-coordinates to recover the signed point and its tangent. The orientation
+reading has period six under CM rotation and reflection. Repeated addition
+of the mark produces a broad spectrum.
+
+```python
+from draft import Curve, TranslationSpectrum
+
+E = Curve.named("secp256k1")
+G = E.generator().xy()
+P = E.add(G, G)
+ring = TranslationSpectrum(E, G)
+z = ring.samples(P)
+assert ring.recover(z) == P
+a, b, c = ring.moments(z)
+assert (b*b - 4*a*c) % E.p == 0
+```
+
+[Note 139](notes/139_two-marks.md) combines the modes at $G$ and $2G$.
+[Note 140](notes/140_global-winding.md) compares two visits with identical
+modes and bounds the size of a linear update under addition by $G$.
+Run `python3 -Werror -m notes.140_code.winding` to check all four k1 curves.
+
+### Work with the common phase on the named k1 curves
+
+[Note 129](notes/129_k1-common-phase.md) compares both orientations of
+the same motion on secp160k1, secp192k1, secp224k1 and secp256k1.
+A single integer tick carries both labels. The orbit number distinguishes
+sets of visits, leaving the time within the orbit undetermined.
+
+```python
+from draft import K1Phase
+
+q = K1Phase("secp256k1")
+t = q.advance(1, 10**100 + 7)
+assert q.from_angle(q.angle(t)) == t
+assert q.tick(q.address(t)) == t
+assert [q.orbit(t*m) for m in (1, 2, 4, 8)] == [0, 4, 2, 0]
+```
+
+### Decompose a common scalar on both curves
+
+[Note 141](notes/141_common-scalars.md) compares the two local GLV pairs
+with the common scalar modulo $Np$. The inner pair uses the common
+orientation. Conjugate it for the companion curve's own basis.
+
+```python
+from draft import EisensteinCover
+
+c = EisensteinCover.from_primes(1483, 1447)
+t = c.scalar_tick(978, 1229)
+b = c.scalar_parts(t)
+assert t == 288931 and (c.modulus-1).bit_length() == 22
+assert c.pi*b.outer - c.rho*b.inner == b.common + c.period*b.carry
+assert c.points(b.common) == ((1114, 1437), (141, 25))
+```
+
+[Note 142](notes/142_reflected-routes.md) uses the marked pair and its
+reflection as two translation directions. The same outer point can have
+different distances from the origin across its visits.
+
+```python
+from draft import EisensteinCover
+
+c = EisensteinCover.from_primes(1483, 1447)
+route = c.shortest_route(978, 1229)
+assert (route.direct, route.reflected, route.length) == (362, 616, 978)
+assert c.shortest_route(978, 149).length == 469
+assert c.reachable_lifts(978, 469) == 470  # across the whole grid
+```
+
+### Recover the construction from two primes
+
+[Note 130](notes/130_recovering-the-seed.md) uses the outer field size
+`p` and group order `q`. `frobenius_from_orders(p, q)` recovers the
+oriented Eisenstein parameter, including for the four named k1 curves.
+`EisensteinCover.from_primes(p, q)` builds a cover with that geometry.
+For pairs generated by the integer family below,
+`SeededWalk.from_primes(p, q)` also reproduces the seed and both marks.
+
+### Derive the marked walk from one seed
+
+[Note 128](notes/128_seeded-construction.md) derives the period, both
+curve models, both marks and the step from a single integer. This family
+requires two steps to double the outer point. Invalid seeds raise
+`ValueError`. The constructor never retries with another seed.
+
+```python
+from draft import SeededWalk
+
+walk = SeededWalk(3)
+cover = walk.cover
+z = walk.address(1)
+assert cover.points(z) == ((25, 67), (27, 26))
+hit = cover.to_inner(z)
+assert hit.point == (82, 92)
+assert cover.to_outer(hit.address, shift=hit.return_shift).point == (25, 67)
+```
+
+The paired visit and nearest transfer both work directly from the address,
+without a point index or search. A bare affine point still needs to be
+located. [Note 127](notes/127_transfer-without-an-index.md) explains why.
+
 ### Build both curves from the third torus
 
 [Note 123](notes/123_inside-out.md) starts with an oriented Eisenstein
@@ -330,6 +465,37 @@ assert cover.labels(cover.address(total)) == (28, 72)
 assert cover.labels(cover.address(total.centered())) == (28, 49)
 assert total.offset == 23
 ```
+
+### Transfer an affine point between the two marked curves
+
+[Note 143](notes/143_map-review.md) distinguishes the partner at a recorded
+visit from the nearest partner and checks when the return shift is needed.
+
+[CoverPointMap](draft/cover_map.py) accepts a retained address or an
+affine point. [Note 126](notes/126_affine-transfer.md) explains the
+nearest-phase choice and return shift. [Note 127](notes/127_transfer-without-an-index.md)
+compares direct address projection with on-demand point location.
+
+```python
+from draft import CoverPointMap, Eis, EisensteinCover
+
+cover = EisensteinCover(Eis(47, -54), marks=((50, 5), (1, 43)))
+mapping = CoverPointMap(cover, indexed=False)
+hit = mapping.to_inner(Eis(6, 3))        # direct from a generated address
+assert mapping.to_inner((25, 67)) == hit  # on-demand search for a bare point
+assert hit.point == (82, 92)
+assert mapping.to_outer(hit.point).point == (41, 6)
+assert mapping.to_outer(hit.point, shift=hit.return_shift).point == (25, 67)
+```
+
+For repeated affine queries on small curves, the default
+`CoverPointMap(cover)` builds the orbit indices once. Without an index
+the bare-point search can take linear time in the source group order.
+
+[Note 144](notes/144_tangent-map.md) factors the nearest inner scalar
+into a normalized affine tangent and a correction shared by six
+orientations. The [toy experiment](notes/144_code/tangent_map.py) verifies
+the transfer from affine inputs after calibrating one row per orbit.
 
 ### Self-test
 

@@ -5,11 +5,9 @@ from math import gcd, lcm, prod
 from sympy import isprime
 
 from draft import Curve, Eis
+from draft.k1_phase import FACTORS
 
-# Prime factors of p-1 and N-1, repeated according to multiplicity.
-FIELD = (2, 3, 7, 13441, 205115282021455665897114700593932402728804164701536103180137503955397371)
-GROUP = (2,)*6 + (3, 149, 631, 107361793816595537, 174723607534414371449,
-                  341948486974166000522343609283189)
+GROUP, FIELD = FACTORS["secp256k1"]
 
 
 def order(h, modulus, factors):

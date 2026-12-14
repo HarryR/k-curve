@@ -4,7 +4,6 @@ from collections import defaultdict
 from itertools import product
 
 from draft import CoverPointMap, Eis, EisensteinCover
-from draft.eisenstein import ZERO
 
 L = Eis(47, -54)
 MARKS = ((50, 5), (1, 43))
@@ -75,6 +74,7 @@ def tests():
     assert m.to_outer(Q, shift=Eis(1, 1)).point == P
     assert m.inner_preimages(P) == ()
     assert m.join(P, (27, 26)) == Eis(6, 3)
+    assert m.to_inner(P, shift=Eis(-1, -1)).point == (27, 26)
     assert m.to_inner(c.pair.curve.point(*P)) == m.to_inner(P)
     for shift in (Eis(-1, -1), Eis(3, -7), L):
         t = m.to_inner(P, shift=shift)
@@ -102,7 +102,7 @@ if __name__ == "__main__":
     parser.add_argument("--shift", nargs=2, type=int, default=(0, 0), metavar=("A", "B"))
     args = parser.parse_args()
     if args.outer or args.inner:
-        m = CoverPointMap(EisensteinCover(L, marks=MARKS))
+        m = CoverPointMap(EisensteinCover(L, marks=MARKS), indexed=False)
         try:
             show(m, bool(args.outer), tuple(args.outer or args.inner), Eis(*args.shift))
         except ValueError as exc:
