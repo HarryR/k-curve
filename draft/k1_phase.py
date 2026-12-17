@@ -1,29 +1,19 @@
 """Integer phases on the four named k1 common covers. See note 129."""
+from collections import Counter
 from fractions import Fraction
 from math import gcd
 
 from .base import Point
-from .curve import Curve
+from .curve import CURVES, Curve
 from .eisenstein import Eis, UNITS
 from .motion import Endpoint, _point
 from .tangent_walk import TangentWalk
 
-# Complete prime factors with multiplicity, in order N-1, p-1. TangentWalk
-# checks both products and primality before deriving the two motion periods.
+# Keep the original (q-1, p-1) tuples with repetitions for existing notes.
 FACTORS = {
-    "secp160k1": (
-        (2, 3, 5, 8837, 42918291593381467397, 128449012680369359431471),
-        (2, 3, 5, 7, 113, 61588775277324185343602394973294691093621473)),
-    "secp192k1": (
-        (2, 2, 3, 13, 13, 17, 31, 41, 143250697377609490729449607267616635304860109419231),
-        (2, 3, 7, 11, 1295233555201613, 10489845818524887021689201254173392444641)),
-    "secp224k1": (
-        (2, 3, 4493324444525106632444502514503273391085054513853345758165826444713),
-        (2, 2, 3, 3, 7, 3137, 82837, 42252061, 9743875111334057846550285755748171501325144788037)),
-    "secp256k1": (
-        (2,)*6 + (3, 149, 631, 107361793816595537, 174723607534414371449,
-                  341948486974166000522343609283189),
-        (2, 3, 7, 13441, 205115282021455665897114700593932402728804164701536103180137503955397371)),
+    name: (tuple(Counter(params["q_minus"]).elements()),
+           tuple(Counter(params["p_minus"]).elements()))
+    for name, params in CURVES.items()
 }
 
 

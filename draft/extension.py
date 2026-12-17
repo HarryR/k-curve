@@ -150,7 +150,19 @@ class Fqe:
         return r
 
     def inv(self) -> "Fqe":
-        return self ** (self.F.q - 2)                  # Fermat in Fq*
+        if self.F.q.bit_length() <= 128 or self.is_zero():
+            return self ** (self.F.q - 2)
+        # Avoid an extension-size exponentiation per affine addition.
+        # SymPy takes descending coefficients without leading zeroes.
+        from sympy.polys.domains import ZZ
+        from sympy.polys.galoistools import gf_gcdex
+        f = [1, *reversed(self.F.mod)]
+        degree = max(i for i, a in enumerate(self.c) if a)
+        a = list(reversed(self.c[:degree + 1]))
+        inverse, _, gcd = gf_gcdex(a, f, self.F.p, ZZ)
+        if gcd != [1]:
+            raise ZeroDivisionError("nonunit in the coefficient model")
+        return self.F([int(x) for x in reversed(inverse)])
 
     def is_zero(self) -> bool:
         return all(x == 0 for x in self.c)

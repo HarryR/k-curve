@@ -4,19 +4,26 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 from math import gcd, prod
-from typing import Iterable
+from typing import Iterable, Mapping
 
 from .curve import Curve
 from .eisenstein import Eis
 from .motion import Endpoint, _point
+from .orders import factor_powers
+
+Factors = Iterable[int] | Mapping[int, int]
 
 
-def _order(x: int, p: int, factors: Iterable[int] | None) -> int:
-    """Multiplicative order, optionally reusing the prime factors of p-1."""
-    from sympy import isprime, n_order
+def _order(x: int, p: int, factors: Factors | None) -> int:
+    """Order modulo a prime, accepting prime powers or repeated prime factors."""
+    from sympy import isprime
 
     if factors is None:
-        return int(n_order(x, p))
+        factors = factor_powers(p-1)
+    if isinstance(factors, Mapping):
+        if any(not isinstance(e, int) or not 1 <= e < p.bit_length() for e in factors.values()):
+            raise ValueError("expected positive prime exponents for p-1")
+        factors = tuple(r for r, e in factors.items() for _ in range(e))
     factors = tuple(factors)
     if prod(factors) != p-1 or not all(isprime(q) for q in set(factors)):
         raise ValueError("expected the complete prime factors with multiplicity")
@@ -49,8 +56,8 @@ class TangentWalk:
     """
 
     def __init__(self, curve: Curve, start: Endpoint, *, step: Eis | None = None,
-                 initial: int = 1, point_factors: Iterable[int] | None = None,
-                 field_factors: Iterable[int] | None = None):
+                 initial: int = 1, point_factors: Factors | None = None,
+                 field_factors: Factors | None = None):
         from sympy import isprime
 
         self.curve = curve

@@ -11,6 +11,8 @@ from math import gcd, isqrt
 from typing import TYPE_CHECKING, Optional
 
 from .eisenstein import Eis, ONE, UNITS, eis_gcd
+from .orders import OrderFactors
+from .parameters import CURVES
 
 if TYPE_CHECKING:
     from .base import Point
@@ -98,31 +100,6 @@ def _rational_torsion_x_count(pi: Eis, m: int, n: int) -> int:
     return (fixed + negated) // 2 - excluded
 
 
-# SEC 2 prime Koblitz ("k1") curves
-CURVES = {
-    "secp160k1": dict(
-        p=0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFAC73, b=7,
-        Gx=0x3B4C382CE37AA192A4019E763036F4F5DD4D7EBB,
-        Gy=0x938CF935318FDCED6BC28286531733C3F03C4FEE,
-        n=0x0100000000000000000001B8FA16DFAB9ACA16B6B3),
-    "secp192k1": dict(
-        p=0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFEE37, b=3,
-        Gx=0xDB4FF10EC057E9AE26B07D0280B7F4341DA5D1B1EAE06C7D,
-        Gy=0x9B2F2F6D9C5628A7844163D015BE86344082AA88D95E2F9D,
-        n=0xFFFFFFFFFFFFFFFFFFFFFFFE26F2FC170F69466A74DEFD8D),
-    "secp224k1": dict(
-        p=0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFE56D, b=5,
-        Gx=0xA1455B334DF099DF30FC28A169A467E9E47075A90F7E650EB6B7A45C,
-        Gy=0x7E089FED7FBA344282CAFBD6F7E319F7C0B0BD59E2CA4BDB556D61A5,
-        n=0x010000000000000000000000000001DCE8D2EC6184CAF0A971769FB1F7),
-    "secp256k1": dict(
-        p=0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F, b=7,
-        Gx=0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798,
-        Gy=0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8,
-        n=0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141),
-}
-
-
 def _prime_factors(m: int) -> set[int]:
     fs, d = set(), 2
     while d * d <= m:
@@ -170,6 +147,11 @@ class Curve:
         self.t = self.pi.trace()
         self.beta = (-self.pi.a) * pow(self.pi.b, -1, p) % p   # omega mod pi_E
         self._rootcache = {}
+
+    @property
+    def order_factors(self) -> OrderFactors:
+        """Prime powers of p±1 and q±1, where q is this curve's order."""
+        return OrderFactors(self.p, self.order)
 
     # ---- Dirichlet / power-residue characters on the field side -----------
     def chi(self, e: int, m: int) -> int:

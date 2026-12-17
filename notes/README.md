@@ -1,6 +1,6 @@
 # Research notes
 
-Start with the [mathematical overview](OVERVIEW.md) for the connections between lattice frames, CM torsion and the torus. The chronological reviews below cover 211 notes. Two distinct files share number 33.
+Start with the [mathematical overview](OVERVIEW.md) for the connections between lattice frames, CM torsion and the torus. The chronological reviews below cover 250 notes. Two distinct files share number 33.
 
 ## [00–49 · Lattice frames, torsion and CM](README-0-to-49.md)
 
@@ -24,6 +24,13 @@ The additive line, split units and quadratic norm-one rotations share a projecti
 
 ## Research questions
 
+- [One exclusion from one trit](237_sparse-turns.md) tests six signed seeds on a single line and bounds what failed point comparisons can exclude.
+- [How precise must the marked frame be to read a turn?](236_turn-cells.md) gives a sufficient torus grid and tests which local orientation readings lose the next turn.
+- [Reading a compact history without storing the tree](235_compact-history.md) bounds the lifts per observation and measures the cost of obtaining the two column labels.
+- [How much history does a folded endpoint reveal?](234_marked-observations.md) measures what the two columns, a synchronized displacement and a swap each contribute.
+- [A swap between cubic folds](233_marked-swap.md) separates the two turns of a controlled walk and isolates the translation of a longer block.
+- [A tower of marked cubic frames](232_frame-tower.md) carries the AUTOS turn through each fold and shows when nested finite supports admit a shared parent choice.
+- [How many candidates survive recursive folding?](231_recursive-support.md) bounds the mean number of live prefixes and the cost of the first jump.
 - [Transposing the point rectangle](207_point-rectangle.md) connects the mixed products to two common ticks.
 - [The swap on the common cover](206_cover-swap.md) gives the exact reflection of all three tori.
 - [Can a mark be exceptional for calibration?](205_exceptional-marks.md) separates fixed readings from moving tangent frames.

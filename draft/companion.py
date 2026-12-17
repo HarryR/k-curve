@@ -8,6 +8,7 @@ from .base import Point
 from .curve import Curve
 from .eisenstein import ONE, UNITS, ZERO, Eis
 from .motion import Endpoint, _point
+from .orders import OrderFactors
 
 Pair = tuple[Point, Point]
 Turns = tuple[Fraction, Fraction, Fraction]
@@ -42,6 +43,17 @@ class CompanionPair:
         self.generator = _point(companion, generator)
         if self.generator is None:
             raise ValueError("expected a nonzero companion generator")
+
+    @classmethod
+    def named(cls, name: str) -> CompanionPair:
+        """Use the same model and companion mark as EisensteinCover.named."""
+        from .cover import EisensteinCover
+        return EisensteinCover.named(name).pair
+
+    @property
+    def order_factors(self) -> OrderFactors:
+        """Use the outer orientation. The companion reverses p and q."""
+        return self.curve.order_factors
 
     def encode(self, point: Endpoint, coefficient: int) -> Pair:
         """Embed the marked tangent state in the product group."""

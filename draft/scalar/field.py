@@ -18,22 +18,11 @@ from functools import cached_property
 from math import gcd
 from typing import TYPE_CHECKING, Optional
 
-from ..curve import _prime_factors, _roots_of_unity
+from ..curve import _roots_of_unity
+from ..orders import factor_powers
 
 if TYPE_CHECKING:
     from ..curve import Curve
-
-
-def _factorize(m: int) -> dict[int, int]:
-    """n = prod q^e as {q: e}."""
-    out: dict[int, int] = {}
-    for q in _prime_factors(m):
-        e = 0
-        while m % q == 0:
-            m //= q
-            e += 1
-        out[q] = e
-    return out
 
 
 class ScalarField:
@@ -59,7 +48,7 @@ class ScalarField:
     @cached_property
     def factors(self) -> dict[int, int]:
         """ell - 1 = prod q^e, the order of F_ell^*."""
-        return _factorize(self.ell - 1)
+        return factor_powers(self.ell - 1)
 
     @cached_property
     def generator(self) -> int:

@@ -201,6 +201,49 @@ descendants from those crossing a translated boundary. An aligned
 unit shift has sublinear boundary size. A low-digit sibling shift
 crosses the whole block on the lift. [Note 79](79_carries-and-block-boundaries.md)
 
+Allowing every unit orientation at every digit leaves at most seven
+terminal carries per balanced word. The recursive tree then has bounded
+mean width at constant load. Its first explicit orbit table still needs
+storage times initial probes proportional to at least the covered size.
+[Note 231](231_recursive-support.md)
+
+The [AUTOS row rotation](../AUTOS.md#row-rotation-and-pairing-targets)
+carries the oriented fold through the ternary tower. After the seed
+layer each extra power of precision on the lift resolves one further
+turn. For nonzero seed disks the supports nest, so a single choice of
+occupied base per orbit works across upper levels after finite reduction.
+[Note 232](232_frame-tower.md)
+
+Swapping the entries of one column between folds while keeping the
+translation mark fixed isolates the following block's translation.
+Two synchronized starts then read the sum and difference of two turns.
+An ordinary endpoint can lose the distinction even for every start.
+[Note 233](233_marked-swap.md)
+
+For independent starts and turn words, the information an ordinary
+endpoint gives about the word equals the entropy gained over the start.
+A compact lift bound explains when a synchronized displacement and
+a recorded swap distinguish every generated history.
+[Note 234](234_marked-observations.md)
+
+Given both column labels, the outer turn fixes a residue class for the
+period shift. Two short intervals then select at most one lift per turn
+on the compact examples. Reading its history takes linear work in the
+depth. The toy point reader spends linear setup in each column order.
+[Note 235](235_compact-history.md)
+
+After removing the recorded turn, division by three places a compact
+parent near one of three centers on the common torus. Two rounded
+column positions suffice to select the next turn. Repeated readings
+under doubling can distinguish every point in a column.
+[Note 236](236_turn-cells.md)
+
+On a single marked line a signed orbit of six seeds gives constant
+coverage at suitable depths. One scalar trit excludes a whole branch,
+and the signs of the three rotated errors force both wrong branches
+out. The public angular readings tested still leave ambiguous buckets.
+[Note 237](237_sparse-turns.md)
+
 The signed CM subset sums give three hexagons in the public CF slope plane.
 Their relative sixth harmonics measure handedness and compose along cubic
 folds. Whether they constrain a scalar branch remains open.

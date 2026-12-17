@@ -9,6 +9,8 @@ from .companion import CompanionPair, Pair, PairMotion, Turns
 from .curve import Curve, _j0_order_from_primary, _sextic_nonresidue, frobenius_from_orders
 from .eisenstein import Eis, ONE, UNITS, W, ZERO
 from .motion import Endpoint, _point
+from .orders import OrderFactors
+from .parameters import CURVES
 
 
 def _split(period: Eis) -> Eis:
@@ -140,6 +142,20 @@ class EisensteinCover:
         """Recover the lattice from outer field p and order q. Marks are choices."""
         return cls.from_pi(frobenius_from_orders(p, q), **kwargs)
 
+    @classmethod
+    def named(cls, name: str) -> EisensteinCover:
+        """Named outer model and generator with the companion used in note 129."""
+        E = Curve.named(name)
+        F = CURVES[name]["companion"]
+        cover = cls.from_pi(E.pi, constants=(E.b, F["b"]),
+                            marks=(E.generator().xy(), (F["Gx"], F["Gy"])))
+        cover.pair.curve.name = name
+        return cover
+
+    @property
+    def order_factors(self) -> OrderFactors:
+        return self.pair.order_factors
+
     def labels(self, z: Eis) -> tuple[int, int]:
         """The two point labels in the chosen marks."""
         return self.pair.difference_labels(z)
@@ -147,8 +163,10 @@ class EisensteinCover:
     def swapped(self) -> EisensteinCover:
         """Reverse the marked pair. Address z becomes z.conj() (note 206)."""
         E, F = self.pair.curve, self.pair.companion
-        return EisensteinCover(self.period.conj(), constants=(F.b, E.b),
-                               marks=self.marks[::-1])
+        other = EisensteinCover(self.period.conj(), constants=(F.b, E.b),
+                                 marks=self.marks[::-1])
+        other.pair.curve.name, other.pair.companion.name = F.name, E.name
+        return other
 
     def join(self, k: int, a: int) -> Eis:
         """Recombine supplied labels into the centered common address."""

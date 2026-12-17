@@ -1,0 +1,119 @@
+<div id="toy-fibres" class="tabular-nums">
+<style>
+#toy-fibres {display:grid;gap:12px}
+#toy-fibres .choices {display:grid;grid-template-columns:auto repeat(3,1fr);align-items:center;gap:6px}
+#toy-fibres canvas {width:100%;display:block;aspect-ratio:2/1}
+#toy-fibres .key {color:var(--viz-series-1)}
+#toy-fibres .ref {color:var(--viz-series-2)}
+</style>
+<h3>Starting ticks with matching histories</h3>
+<div class="viz-controls">
+<label class="form-label">Fields (p, q)<select class="form-select" id="tf-pair"><option>7, 13</option><option selected>79, 97</option></select></label>
+<label class="form-label">Reference tick k<input id="tf-k" class="form-control" type="number" min="0" max="7662" value="14"></label>
+<label class="form-label">Layout<select class="form-select" id="tf-layout"><option>CRT residues</option><option>Tick order</option></select></label>
+</div>
+<div class="choices" id="tf-switches"></div>
+<div class="viz-controls">
+<label class="form-label">Repeated operation<select class="form-select" id="tf-op"><option>Double</option><option>Halve</option><option>Add G</option><option>Subtract G</option></select></label>
+<label class="form-label"><span id="tf-depth"></span><input class="form-range" id="tf-steps" type="range" min="0" max="14" value="1"></label>
+</div>
+<div id="tf-path" class="text-small"></div>
+<div aria-live="polite"><h3 id="tf-size"></h3><div id="tf-shape" class="text-small"></div></div>
+<canvas role="img" id="tf-map"></canvas>
+<div class="viz-row text-small"><span><b class="key">■</b> Match</span><span><b class="ref">◆</b> Reference</span><span id="tf-axes"></span></div>
+<div class="text-small" id="tf-dist"></div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('toy-fibres'), el=id=>root.querySelector('#tf-'+id)
+const data=[[[["O", "O", "O"], [1, "0,3", 2], [6, "0,4", 3], [1, "6,0", 2], [1, "0,4", 5], [6, "0,3", 3], [6, "6,0", 3], [6, "6,0", 4], [6, "0,3", 4], [1, "0,4", 2], [1, "6,0", 5], [6, "0,4", 4], [1, "0,3", 5]], [["O", "O", "O"], [12, "4,1", 1], [12, "10,2", 1], [12, "5,5", 12], [12, "5,5", 1], [12, "10,2", 12], [12, "4,1", 12]]], [[["O", "O", "O"], [1, "64,43", 5], [78, "54,53", 9], [1, "54,26", 2], [1, "1,0", 15], [1, "54,26", 67], [78, "64,36", 6], [1, "64,43", 72], [1, "54,53", 2], [78, "1,0", 52], [1, "64,36", 66], [1, "54,53", 77], [78, "54,26", 40], [1, "54,26", 23], [1, "1,0", 67], [78, "1,0", 53], [78, "64,36", 6], [1, "54,26", 23], [1, "64,43", 31], [1, "54,53", 12], [78, "64,43", 25], [78, "64,36", 25], [78, "54,26", 73], [1, "64,36", 10], [78, "64,36", 52], [78, "54,26", 9], [78, "64,43", 8], [78, "54,26", 70], [1, "54,26", 66], [1, "1,0", 10], [1, "54,53", 56], [1, "64,36", 31], [78, "1,0", 40], [78, "54,53", 27], [78, "54,26", 8], [1, "1,0", 5], [1, "64,36", 74], [78, "1,0", 8], [1, "64,36", 13], [1, "54,53", 72], [78, "64,36", 53], [78, "54,53", 54], [78, "54,53", 53], [1, "64,43", 15], [78, "54,53", 39], [1, "54,53", 10], [1, "64,43", 7], [1, "54,26", 64], [1, "54,26", 31], [1, "54,26", 48], [1, "54,26", 15], [1, "64,43", 72], [1, "54,53", 69], [78, "54,53", 40], [1, "64,43", 64], [78, "54,53", 26], [78, "54,53", 25], [78, "64,36", 26], [1, "54,53", 7], [1, "64,36", 66], [78, "1,0", 71], [1, "64,36", 5], [1, "1,0", 74], [78, "54,26", 71], [78, "54,53", 52], [78, "1,0", 39], [1, "64,36", 48], [1, "54,53", 23], [1, "1,0", 69], [1, "54,26", 13], [78, "54,26", 9], [78, "64,43", 71], [78, "54,26", 70], [78, "64,36", 27], [1, "64,36", 69], [78, "54,26", 6], [78, "64,36", 54], [78, "64,43", 54], [1, "54,53", 67], [1, "64,43", 48], [1, "54,26", 56], [78, "64,36", 73], [78, "1,0", 26], [1, "1,0", 12], [1, "54,26", 56], [78, "54,26", 39], [1, "54,53", 2], [1, "64,36", 13], [78, "1,0", 27], [1, "54,53", 77], [1, "64,43", 7], [78, "64,36", 73], [1, "54,26", 12], [1, "1,0", 64], [1, "54,26", 77], [78, "54,53", 70], [1, "64,43", 74]], [["O", "O", "O"], [1, "15,56", 43], [96, "15,41", 61], [1, "69,96", 41], [1, "69,1", 26], [96, "15,41", 92], [96, "61,66", 79], [1, "15,56", 41], [1, "15,41", 50], [1, "15,41", 2], [1, "69,1", 56], [96, "15,56", 13], [96, "69,96", 86], [1, "1,0", 26], [96, "15,41", 79], [1, "15,41", 67], [96, "15,56", 13], [1, "1,0", 71], [96, "1,0", 12], [96, "1,0", 12], [96, "61,66", 18], [1, "61,66", 2], [96, "61,66", 27], [1, "61,31", 43], [1, "61,31", 54], [96, "61,66", 27], [1, "69,1", 50], [96, "1,0", 84], [96, "61,31", 86], [1, "61,31", 67], [1, "61,66", 95], [96, "1,0", 61], [96, "15,41", 27], [96, "15,41", 36], [1, "69,96", 47], [1, "69,1", 67], [96, "69,1", 92], [96, "69,1", 85], [96, "61,31", 92], [96, "69,96", 86], [96, "69,96", 11], [96, "61,31", 5], [96, "69,1", 12], [96, "69,1", 5], [1, "69,1", 30], [1, "69,96", 50], [96, "15,41", 61], [96, "15,41", 70], [96, "1,0", 36], [1, "61,66", 2], [1, "61,31", 30], [96, "61,31", 11], [96, "1,0", 13], [1, "69,1", 47], [96, "61,66", 70], [1, "61,31", 43], [1, "61,31", 54], [96, "61,66", 70], [1, "61,66", 95], [96, "61,66", 79], [96, "1,0", 85], [96, "1,0", 85], [1, "1,0", 26], [96, "15,56", 84], [1, "15,41", 30], [96, "15,41", 18], [1, "1,0", 71], [96, "69,96", 11], [96, "15,56", 84], [1, "69,1", 41], [1, "15,41", 95], [1, "15,41", 47], [1, "15,56", 56], [96, "61,66", 18], [96, "15,41", 5], [1, "69,1", 71], [1, "69,96", 56], [96, "15,41", 36], [1, "15,56", 54]]]]
+const pair=el('pair'),tick=el('k'),layout=el('layout'),canvas=el('map'),buttons=[]
+const op=el('op'),steps=el('steps')
+for(const side of ['A','B']){
+ const label=document.createElement('strong')
+ label.textContent=side
+ el('switches').append(label)
+ for(let i=0;i<3;i++){
+  const b=document.createElement('button')
+  b.className='btn'
+  b.type='button'
+  b.setAttribute('aria-pressed',String(i!==2))
+  b.onclick=()=>{b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));update(true)}
+  buttons.push(b)
+  el('switches').append(b)
+ }
+}
+function update(save){
+ const [A,B]=data[pair.selectedIndex],p=B.length,q=A.length,M=p*q
+ tick.max=M-1
+ const k=Math.max(0,Math.min(M-1,Math.round(tick.valueAsNumber||0)))
+ if(tick.valueAsNumber!==k)tick.value=k
+ const mask=buttons.map(b=>b.getAttribute('aria-pressed')==='true')
+ buttons.forEach((b,i)=>{
+  const side=i<3?'A':'B', order=i<3?(p===7?4:5):7
+  const text=[i<3?'p−1 · χ₂':'q−1 · χ₂',(i<3?'p+1':'q+1')+' · χ'+({4:'₄',5:'₅',7:'₇'}[order]),'y'][i%3]
+  b.textContent=(mask[i]?'✓ ':'')+text
+  b.setAttribute('aria-label',side+' '+text)
+ })
+ const depth=Number(steps.value)
+ el('depth').textContent='Steps after initial reading · '+depth
+ const move=(v,r)=>[2*v,v*((r+1)/2),v+1,v+r-1][op.selectedIndex]%r
+ const [a,b]=[A,B].map((col,j)=>{
+  const codes=col.map(row=>JSON.stringify(row.filter((_,i)=>mask[i+j*3])))
+  return col.map((_,v)=>{
+   const word=[]
+   for(let t=0;t<=depth;t++){word.push(codes[v]);v=move(v,col.length)}
+   return word.join(';')
+  })
+ })
+ let end=k
+ for(let i=0;i<depth;i++)end=move(end,M)
+ el('path').textContent='Reference residues (mod '+q+', mod '+p+') · ('+k%q+', '+k%p+') → ('+end%q+', '+end%p+')'
+ const ca=a.filter(v=>v===a[k%q]).length, cb=b.filter(v=>v===b[k%p]).length
+ const counts=new Map(),hits=[]
+ for(let i=0;i<M;i++){
+  const key=a[i%q]+'|'+b[i%p]
+  counts.set(key,(counts.get(key)||0)+1)
+  if(a[i%q]===a[k%q]&&b[i%p]===b[k%p])hits.push(i)
+ }
+ const n=hits.length,span=hits[n-1]-hits[0]+1,runs=hits.filter((x,i)=>!i||x!==hits[i-1]+1).length
+ const sizes=[...counts.values()]
+ el('size').textContent=ca+' A residues × '+cb+' B residues = '+n+' of '+M+' ticks'
+ el('shape').textContent='Linear order · '+runs+' runs · '+(span-n)+' holes in ['+hits[0]+', '+hits[n-1]+']'
+ el('dist').textContent='All references · '+counts.size+' distinct signatures · '+sizes.filter(x=>x===1).length+' unique ticks · largest class '+Math.max(...sizes)
+ const linear=layout.selectedIndex===1
+ el('axes').textContent=linear?'Left to right, then down · '+q+' ticks per row':'Across k mod '+q+' · down k mod '+p+' · origin top left'
+ canvas.setAttribute('aria-label',el('size').textContent+'; '+el('shape').textContent+'; '+el('axes').textContent)
+ const scale=window.devicePixelRatio||1
+ canvas.width=Math.round(canvas.clientWidth*scale)
+ canvas.height=Math.round(canvas.width/2)
+ const ctx=canvas.getContext('2d'),w=canvas.width/q,h=canvas.height/p
+ const css=getComputedStyle(root),color=v=>css.getPropertyValue('--'+v).trim()||css.color
+ ctx.fillStyle=color('foreground');ctx.globalAlpha=.07;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.globalAlpha=1
+ const xy=i=>[(i%q+.5)*w,((linear?Math.floor(i/q):i%p)+.5)*h]
+ ctx.fillStyle=color('viz-series-1')
+ for(const i of hits){const [x,y]=xy(i);ctx.fillRect(x-.45*w,y-.45*h,.9*w,.9*h)}
+ const [x,y]=xy(k),r=Math.max(4*scale,.43*Math.min(w,h))
+ ctx.fillStyle=color('viz-series-2');ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.closePath();ctx.fill()
+ if(save)window.openai?.setWidgetState?.({modelContent:{pair:pair.selectedIndex,k,mask,matches:n,op:op.selectedIndex,depth},privateContent:{layout:layout.selectedIndex}})?.catch(()=>{})
+}
+function restore(state){
+ const m=state?.modelContent
+ if(m&&[0,1].includes(m.pair)&&Number.isInteger(m.k)&&Array.isArray(m.mask)&&m.mask.length===6){
+  pair.selectedIndex=m.pair
+  op.selectedIndex=[0,1,2,3].includes(m.op)?m.op:0
+  steps.value=Number.isInteger(m.depth)?m.depth:1
+  if(tick.valueAsNumber!==m.k)tick.value=m.k
+  layout.selectedIndex=state.privateContent?.layout===1?1:0
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(!!m.mask[i])))
+ }
+ update(false)
+}
+for(const field of [pair,tick,layout,op])field.onchange=()=>update(true)
+steps.oninput=()=>update(true)
+restore(window.openai?.widgetState)
+window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState)restore(e.detail.globals.widgetState)})
+new ResizeObserver(()=>update(false)).observe(root)
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>update(false))
+})()
+</script>

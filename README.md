@@ -33,6 +33,11 @@ correspondence uses different partners from the nearest rule.
 scalars across both curves. It connects the common tick, the six
 multiplicative groups and the information retained by sums and products.
 
+[Toy BN and BLS12 pairings](notes/225_toy-pairings.md) compare three
+order-13 subgroups at embedding degrees 6 and 12. Run
+`python3 -m notes.225_code.pairings` to generate the marks and verify
+bilinearity and CM rotation in all five examples.
+
 The [research review through note 186](notes/187_research-review.md)
 organizes the toolkit by the observations available at the start of a
 calculation. It covers coordinate orientation, paired motion, retained
@@ -349,6 +354,23 @@ assert (b*b - 4*a*c) % E.p == 0
 [Note 140](notes/140_global-winding.md) compares two visits with identical
 modes and bounds the size of a linear update under addition by $G$.
 Run `python3 -Werror -m notes.140_code.winding` to check all four k1 curves.
+
+### Load a named pair and its multiplicative orders
+
+[Named pair definitions](notes/210_named-pairs.md) include the outer generator,
+the toolkit companion mark and four prime-to-exponent maps. The current
+outer field has size `p` and its point group has order `q`.
+
+```python
+from draft import EisensteinCover
+
+cover = EisensteinCover.named("secp256k1")
+A, B = cover.marks
+f = cover.order_factors
+assert f.q_minus[2] == 6
+assert f.p_plus[2] == 4
+assert cover.swapped().order_factors.q_plus == f.p_plus
+```
 
 ### Work with the common phase on the named k1 curves
 

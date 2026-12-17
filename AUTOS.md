@@ -1,6 +1,6 @@
 # Automorphisms of paired curves and the A, B, C, D rectangle
 
-[Project overview](README.md) · [Research index](notes/README.md) · [Transposition formulas](#explicit-transposition-formulas) · [Worked example](#worked-example) · [Checks](#checks)
+[Project overview](README.md) · [Research index](notes/README.md) · [Transposition formulas](#explicit-transposition-formulas) · [Row rotation](#row-rotation-and-pairing-targets) · [Scalar relations](#follow-the-scalar-through-a-transposition) · [Worked example](#worked-example) · [Checks](#checks)
 
 Two marks $A,B$ and two integers $c,d$ give four points. **Read across a
 row to follow one integer on two curves. Read down a column to act on
@@ -27,6 +27,20 @@ Thus $C,D$ each denote a **pair**. Use $O$ for a curve identity and
 $\mathbf 0=(O,O)$ for the paired identity. Arithmetic within a column
 uses the point order in that column. The notation $[c]$ means scalar
 multiplication, including for negative or zero integers.
+
+### What can be computed from which inputs?
+
+A **tick** is the scalar label of a paired row relative to $G$, taken
+modulo $pq$. The table lists sufficient inputs for each calculation.
+
+| To compute | Inputs that suffice |
+|---|---|
+| The point row $C=[c]G$ | The mark $G$ and tick $c$ |
+| The tick of $C$ | Its scalar labels relative to $A$ and $B$, combined by [CRT](#rows-and-the-common-tick) |
+| A sum, difference, [column swap](#exchange-one-column-while-keeping-the-marks-fixed) or [row turn](#row-rotation-and-pairing-targets) | The point rows $C,D$ alone |
+| The [marked product](#sum-and-product-do-not-order-the-rows) $[cd]G$ | One factor's tick and the other factor's point row, e.g. $c$ and $D$ |
+| The [projected difference](#project-the-rectangle) $(u^{c-d},v^{c-d})$ | The pairing values of both rows with the same pairing marks, divided column by column |
+| The [signed displacement](#lift-rotate-and-measure-the-displacement) $s-h$ as an integer | Chosen integer representatives of the total and reference ticks $s,h$ |
 
 ## Rows and the common tick
 
@@ -94,8 +108,10 @@ column also suffices, even if the factors come from different rows
 points, evaluating the general product is a computational Diffie–Hellman
 problem on each component.
 
-Suppose the **numerical** sum $s=c+d$ and product $h=cd$ are supplied.
-Then $c,d$ solve $X^2-sX+h=0$ in each scalar field. If the roots are
+Suppose we know only the residues $s=(c+d)\bmod M$ and $h=cd\bmod M$.
+Exact integer values of the sum and product would determine the
+unordered pair of integer roots uniquely. With residues, we solve
+$X^2-sX+h=0$ separately in each scalar field. If the roots are
 distinct on both sides the two local orderings are independent. There
 are four ordered solutions modulo $M$, or two unordered pairs. One
 pair is $C,D$ and the other consists of the two diagonals above.
@@ -198,6 +214,10 @@ and [207](notes/207_point-rectangle.md).
 
 ## How the factors affect addition and multiplication
 
+Use `EisensteinCover.named("secp256k1").order_factors` for the
+[stored prime powers](notes/210_named-pairs.md). The attributes
+`q_minus`, `q_plus`, `p_minus` and `p_plus` map each prime to its exponent.
+
 The point orders $q,p$ govern additive motion. The factors of $r-1$
 and $r+1$ govern automorphisms of one or two registers of order $r$.
 A factor of an automorphism order need not divide the order of a point.
@@ -240,6 +260,15 @@ while the order-16 subgroup gives eight. **Divisibility matters more
 than size here.** [Note 209](notes/209_factors-and-sums.md) proves the
 count for any local start and the sharp paired bound of 560 states for
 this example.
+
+[Note 212](notes/212_cyclotomic-filter.md) tests a different reduction.
+A cyclotomic polynomial of the abscissa can merge point orbits whose
+next readings differ under doubling. Counting transitions detects
+when the smaller set of readings fails to carry the motion.
+
+[Note 213](notes/213_cyclotomic-tower.md) builds a prime-power tower
+from a chosen abscissa reading and distinguishes exact subgroup
+indices from the values of the projected roots of unity.
 
 ## What survives adding the rows?
 
@@ -446,6 +475,210 @@ the B column, use it for $M_p$ and set $M_q=I$ in the CRT update.
 At order 79 this takes $(14,15)$ to $(1,28)$, whereas $J$ gives
 $(15,14)$.
 
+## Row rotation and pairing targets
+
+The row swap $J$ reverses the direction of a 120-degree turn. To see
+the turn, write the rows in a formal Eisenstein basis $C+\omega D$.
+Multiplication by $\omega$ gives
+
+$$
+W=\begin{pmatrix}0&-1\\1&-1\end{pmatrix},
+\qquad W(C,D)=(-D,C-D),\qquad W^3=I,\quad JWJ=W^{-1}.
+$$
+
+The preserved form on the ticks is $c^2-cd+d^2$. It splits over
+both scalar fields since each contains cube roots of unity. This
+distinguishes $W$ from the nonsplit norm-one rotations $T_r$ above.
+Exchanging just the B entries conjugates the turn to its inverse
+in B alone. Exchanging whole columns with their marks commutes
+with the simultaneous turn.
+
+**When does this rotate a single curve point?** Let
+$\Phi=(\phi_{E_p},\phi_{E_q}^2)$ be the common CM turn and store
+$L(C)=(C,-\Phi C)$. Since $I+\Phi+\Phi^2=0$,
+
+$$
+W L(C)=(\Phi C,C+\Phi C)=(\Phi C,-\Phi^2 C)=L(\Phi C).
+$$
+
+The second row supplies the orientation. For arbitrary $D$, the first
+output is $-D$ and agrees with $\Phi C$ exactly when $D=-\Phi C$.
+
+### Project the rectangle
+
+Fix second-line pairing marks $Q_A,Q_B$ with primitive pairing values
+$u=\langle A,Q_A\rangle_q$ and $v=\langle B,Q_B\rangle_p$, where the pairing subscripts
+denote subgroup orders. The embedding degrees are $k=\operatorname{ord}_q(p)$
+and $\ell=\operatorname{ord}_p(q)$.
+
+| | A column | B column |
+|---|---|---|
+| Target | $\mu_q\subset\mathbb F_{p^k}^\times$ | $\mu_p\subset\mathbb F_{q^\ell}^\times$ |
+| Input rows $C,D$ | $(u^c,u^d)$ | $(v^c,v^d)$ |
+| After $W$ | $(u^{-d},u^{c-d})$ | $(v^{-d},v^{c-d})$ |
+
+In either column bilinearity carries the entire turn to
+$(X,Y)\mapsto(Y^{-1},XY^{-1})$. Its determinant is one over the
+integers, so the same formula permutes pairs of **all** nonzero
+field elements and commutes with Frobenius. In general a matrix
+acting on the order-$q$ image needs determinant coprime to $p^k-1$
+to permute the whole A tower. The worked mixed matrix $K$ fails
+this test in both towers. [Note 227](notes/227_cover-tower-action.md)
+gives a lift that fixes the complementary factors.
+
+Multiplication of two projected rows adds their ticks. To obtain
+$u^{cd}$ by bilinearity one needs inputs such as $[c]A$ and
+$[d]Q_A$. The second base point $[d]A$ does not supply that second-line
+input. See the [toy pairings](notes/225_toy-pairings.md).
+
+### Can the harmonics of a scalar separate its summands?
+
+Suppose only the combined tick $s=x+ab\pmod M$ survives. Here $x$
+is a scalar. The two target readings at frequencies $j,k$ are
+
+$$
+(u^{js},v^{ks})=(u^{jx}u^{jab},v^{kx}v^{kab}).
+$$
+
+They depend only on $s$. Even all frequencies together cannot
+distinguish $(x,a,b)$ from $(x+tb,a-t,b)$ for any tick $t$.
+For example $5+14\cdot15=20+13\cdot15=215$. Both decompositions
+give the same residues $(21,57)$ modulo $(97,79)$.
+
+If $b$ is known and $a$ is unrestricted, the possible values of $x$
+form exactly the class $x\equiv s\pmod{\gcd(b,M)}$, since the
+multiples of $b$ are precisely the multiples of that gcd. With
+$b=15$ every tick is possible. With $b=79$ the B column retains
+$x\bmod79$ because the product vanishes there. This statement
+assumes the scalar $s$ is available. A pairing value represents its
+exponent implicitly.
+
+If the product contribution was retained separately, subtracting it
+in tick coordinates or dividing it out in the pairing targets isolates
+the corresponding representation of $x$. A single combined row has
+lost that decomposition. [Check the scalar examples](notes/231_code/harmonics.py).
+
+### Follow the scalar through a transposition
+
+For this calculation let $a,b$ be arbitrary ticks. Put $h=ab$ and
+$s=x+h$. The worked rectangle supplies the factors $a=c=14$ and
+$b=d=15$. Distinguish **two different pairs of rows**:
+
+| Input ticks | Sum | Difference | Second output of $W$ |
+|---|---:|---:|---:|
+| Factors $(14,15)$ | 29 | $-1$ | $-1$ |
+| Total and product $(215,210)$ | 425 | 5 | 5 |
+
+In the first row the product is 210. Forming the second row requires
+that product separately as well as the total. Permuting the first pair
+preserves its product and cannot supply the additional input 215.
+
+For any ordered ticks $(s,h)$ use $\Sigma=s+h$ and $\Delta=s-h$.
+Since $M$ is odd, $s=(\Sigma+\Delta)/2$ and
+$h=(\Sigma-\Delta)/2$ modulo $M$. The second register of $W$ reads
+$\Delta$. To track the effect of a permutation **before** that turn,
+put $\epsilon=e_q-e_p$.
+
+| Input to the turn | Second output tick | Residues in A, B order for $(215,210)$ | Tick modulo 7663 |
+|---|---|---|---:|
+| Original | $\Delta$ | $(5,5)$ | 5 |
+| Swap B entries | $\epsilon\Delta$ | $(5,-5)$ | 1654 |
+| Swap A entries | $-\epsilon\Delta$ | $(-5,5)$ | 6009 |
+| Swap both rows | $-\Delta$ | $(-5,-5)$ | 7658 |
+
+All four preserve $\Sigma$ and $sh$, so
+$\Delta^2=\Sigma^2-4sh$ is invariant. Here $sh$ is the product of
+the **second** pair, distinct from $h=ab$. The four outputs are the
+four roots of $z^2=25\pmod{7663}$. They describe independent local
+signs of one difference. They do not give four independent equations
+for the original factors.
+
+**Changing the reference.** Translating both inputs by $t$ preserves
+$\Delta$. Changing the mark to $G'=[v]G$ for a unit $v$ rescales the labels
+of the same physical rows by $v^{-1}$. For example the displacement
+$[5]G$ has label $3834$ relative to $[2]G$, since $2\cdot3834\equiv5$
+modulo 7663. A numerical distance in ticks must specify its mark.
+
+For $h=ab$, distinguish keeping the product row from recomputing it.
+The fixed row $[h]G$ has new label $h'=v^{-1}h$. The fixed factor
+rows have new labels $a'=v^{-1}a$ and $b'=v^{-1}b$, so their product
+under the new mark has label $a'b'=v^{-2}h$. With $s'=v^{-1}s$ and
+$x'=v^{-1}x$, the original decomposition $s=x+ab$ therefore becomes
+$s'=x'+h'=x'+v a'b'$ for the same point rows.
+
+### Lift, rotate and measure the displacement
+
+Keep the total tick $s=x+ab$ and the reference tick $h=ab$ separately.
+Choose integer representatives. Use the two **row labels** as coefficients
+of $z=s+\omega h$ and mark the diagonal direction $v=1+\omega$.
+These are auxiliary lattice coordinates, distinct from a single address
+modulo the common-cover period $L$.
+
+1. **Lift** the two ticks to $(z,v)$.
+2. **Rotate** both limbs by $\omega$. They become
+   $(-h+(s-h)\omega,-1)$, so the reference is horizontal.
+3. **Lower** by taking the oriented area in lattice units.
+   The determinant of the rotated coefficient vectors is $s-h$.
+
+The [Hurwitz readings](notes/82_oriented-metrics.md) implement this
+measurement directly. With $z'=\omega z$ and $v'=\omega v$, put
+$h_\pm=N_H(z'\mp v'i)$, so $h_+$ uses the minus sign. Then
+
+$$
+\frac{h_+-h_-}{2}
+=\det\begin{pmatrix}-h&-1\\s-h&0\end{pmatrix}
+=s-h\equiv x\pmod M.
+$$
+
+The reference has length one. The Euclidean distance to the diagonal
+line is $\sqrt{3}\,|s-h|/2$ for the chosen lift. Exchanging the two
+ticks reverses the signed reading. Changing representatives changes
+the integer reading by a multiple of $M$. For a shortest distance
+in ticks, take the absolute value of the centered residue modulo $M$.
+
+| Total $s$ | Reference $h$ | $h_-$ | $h_+$ | Signed ticks |
+|---:|---:|---:|---:|---:|
+| 215 | 210 | 45171 | 45181 | 5 |
+| 215 | 195 | 42306 | 42346 | 20 |
+
+The scalar readout uses the lift of the **labels**. Applying $W$ to
+the two point rows instead gives $[s-h]G$ in the second register.
+With pairing values it gives $(u^{s-h},v^{s-h})$. Neither operation
+supplies the two integer limbs used above. Applying the same metric
+to lifted affine coordinates measures their determinant, which has
+no established identification with the tick difference.
+
+**Test on the actual points.** Let $H(P)$ be the
+[four squared lengths](notes/229_four-readings.md) of the canonical
+affine coordinate lift. For each of the following rows, subtract the
+reference point row from the total point row before measuring.
+
+| Total | Reference | Difference tick | A point | B point |
+|---:|---:|---:|---|---|
+| 215 | 210 | 5 | $(32,67)$ | $(57,92)$ |
+| 215 | 5582 | 2296 | $(54,39)$ | $(57,92)$ |
+
+The A points both have $H=(15,29,43,27)$ and the B points coincide.
+Thus even both full affine profiles of the difference together cannot
+determine its signed tick or its shortest tick distance. The two
+distances are 5 and 2296. There is also a test **before** subtraction. Keep the total at
+215 and use the colliding ticks 5 and 2296 as the two possible
+references. Both ordered input profiles now agree, yet the centered
+differences are 210 and $-2081$. The full signed points remain distinct.
+An additional measurement, such as the trace in note 229, changes the
+available data.
+
+### What can cross the columns?
+
+The cover swap carries both towers and their marks along. A
+homomorphism between their multiplicative groups has a different
+constraint. Every map from the A tower to the B tower kills $\mu_q$,
+since $q$ does not divide $q^\ell-1$. The reverse kills $\mu_p$.
+Consequently the [rotation mixing the cubic components of known
+scalar units](notes/228_twin-rotation.md) cannot be implemented by
+such a transfer of the pairing images. The row turn above uses only
+operations within each column.
+
 ## Worked example
 
 Take $E_p:y^2=x^3+3$ over field 79 and $E_q:y^2=x^3+5$ over field 97.
@@ -470,6 +703,21 @@ to $D$. The column norms are $(76,43)$. Reflecting only the B column
 takes its scalar pair from $(14,15)$ to $(1,28)$, keeping sum 29 and
 norm 43 modulo 79. Exchanging the B entries instead gives $(15,14)$,
 which preserves their product but changes their norm.
+
+### The same example after projection
+
+The embedding degrees are 16 and 13. One turn sends $(14,15)$ to
+$(-15,-1)$, so the new rows are $-D$ and $U$ from the table.
+Their projected columns are $(u^{-15},u^{-1})$ and $(v^{-15},v^{-1})$.
+
+Simultaneous target Frobenius sends $(u^c,v^c)$ to
+$(u^{79c},v^{97c})$. Its common multiplier is
+$176\equiv2^{255}\pmod{7663}$, of order 208. On the marked 624-step
+doubling walk either base-field pairing trace distinguishes the
+three step classes modulo 3. Together with the two $y$ readings,
+which distinguish steps modulo 208, it identifies the step.
+[Note 226](notes/226_projected-fields.md) verifies this for the chosen
+marks. The step index counts doublings of the initial row.
 
 ## Checks
 
@@ -521,6 +769,15 @@ def combine(u, v, left, right):
 K = ((3494, 7275), (2134, 3494))
 moved = tuple(combine(u, v, C, D) for u, v in K)
 assert moved == (row(4781), row(5656))
+
+def turn(X, Y):
+    return combine(0, -1, X, Y), combine(1, -1, X, Y)
+
+assert turn(C, D) == (row(-15), row(-1))
+assert turn(*turn(*turn(C, D))) == (C, D)
+assert turn(D, C)[::-1] == turn(*turn(C, D))
+assert pow(2, 255, M) == cover.scalar_tick(79, 97) == 176
+
 inv2 = pow(2, -1, 97)
 inverse = ((cover.scalar_tick(inv2, 18), cover.scalar_tick(0, -7)),
            (cover.scalar_tick(0, -1), cover.scalar_tick(inv2, 18)))
@@ -536,4 +793,14 @@ python3 -Werror -m notes.206_code.swap
 python3 -Werror -m notes.207_code.rectangle
 python3 -Werror -m notes.208_code.sums
 python3 -Werror -m notes.209_code.factors
+```
+
+Check the pairing targets, tower lifts and row rotation separately.
+
+```sh
+python3 -Werror -m notes.225_code.pairings
+python3 -Werror -m notes.226_code.projected
+python3 -Werror -m notes.227_code.towers
+python3 -Werror -m notes.228_code.rotation
+python3 -Werror -m notes.231_code.harmonics
 ```

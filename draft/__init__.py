@@ -20,6 +20,7 @@ and negate ((x,y)->(x,-y)).
     >>> P.glv().xy()                     # (beta x, y), same in every rep
 """
 from .eisenstein import Eis, W, eis_gcd
+from .orders import OrderFactors
 from .curve import Curve, Twist, j0_order, eisenstein_prime, frobenius_from_orders
 from .coordinate import Coordinate
 from .coordinate_response import CoordinateResponse
@@ -33,6 +34,7 @@ from .frame import Frame
 from .navigation import Move, Navigator
 from .base import Element
 from .family import Family, BN254, BLS12_381
+from .toy_pairing import ToyPairing
 from .torus import Z12, Torus
 from .hurwitz import Hurwitz, HURWITZ_UNITS, OrientedMetrics
 from .cell import LatticeAction, StarProfile, cell_symmetries
@@ -74,9 +76,9 @@ from .full_witt_plane import FullWittPlane
 from .witt_action import WittAction
 from .scalar import ScalarField, destructure, DESTRUCTORS
 
-__all__ = ["Eis", "W", "eis_gcd", "Curve", "Twist", "Coordinate", "CoordinateResponse", "ConicFrame", "ConicMotion", "SexticTour", "SexticQuotient", "JetAlignment", "Net",
+__all__ = ["Eis", "W", "eis_gcd", "Curve", "OrderFactors", "Twist", "Coordinate", "CoordinateResponse", "ConicFrame", "ConicMotion", "SexticTour", "SexticQuotient", "JetAlignment", "Net",
            "AffineTopograph", "Topograph2D", "Navigator", "Frame", "Move", "Element",
-           "Family", "BN254", "BLS12_381", "Z12", "Torus", "Hurwitz", "HURWITZ_UNITS",
+           "Family", "ToyPairing", "BN254", "BLS12_381", "Z12", "Torus", "Hurwitz", "HURWITZ_UNITS",
            "OrientedMetrics", "Chord", "ChordResponse", "chord_scale", "chord_transport", "chord_power", "principal_log", "loop_residue", "PhaseLine", "ChordFrame", "ChordChart", "Motion", "ChordMotion", "ChordState", "Line", "alignment", "LatticeAction", "StarProfile", "cell_symmetries", "Zi", "GaussFrame",
            "Fq", "ExtensionCurve", "QuarterTurnTwist", "division_polynomial",
            "TorsionNavigator", "embedding_degree", "CMTrace", "XTRTrace", "XTRModes",
